@@ -48,6 +48,23 @@ npm run verify          # everything the CI checks, lint, unit and build jobs ru
 > from it locally (npm rewrites the default registry host), but never commit mirror URLs.
 > `npm run lockfile:check` enforces this.
 
+### Against the local backend
+
+`npm start` uses the in-memory mock data. To use the HTTP adapters against
+[`atlas-microservices`](https://github.com/hsnrzv/atlas-microservices#local-integration-with-the-frontend) on
+`:8080` (backend BE-4.2):
+
+```bash
+# in ../atlas-microservices: backend with its compose database and the development identity
+./mvnw spring-boot:run -Dspring-boot.run.profiles=local
+# here: HTTP adapters, auth off, /api proxied to :8080
+npm start -- --configuration production
+```
+
+The browser sees a single origin, so no CORS is involved. With `auth` off the client sends no `Authorization`
+header, and the backend's `local` profile treats such requests as its development user. For a sample Destination
+in a fresh workspace, start the backend with `ATLAS_DEMO_DATA_ENABLED=true ATLAS_SECURITY_DEV_IDENTITY_SUBJECT=demo-user`.
+
 ## Commands
 
 | Command                                                       | What it does                                                                                                                                               |
