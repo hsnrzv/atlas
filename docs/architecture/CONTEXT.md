@@ -102,7 +102,8 @@ flowchart LR
   (`atlas-infra` ADR-0007, ADR-0010). On `main`, both container workflows publish `main-<sha>` to GHCR with provenance
   and SBOM attestations and open a bump PR to `atlas-infra` `environments/test` through a GitHub App.
 - Stages (`atlas-infra` ADR-0010): **local** (developer machine, the only stage with demo data, seeded by the
-  backend), **test** and **prod** (one Azure setup). The frontend contains no demo data in any stage.
+  backend), **test** and **prod** (separate Azure environments, `atlas-infra`
+  ADR-0011). The frontend contains no demo data in any stage.
 - Database migrations must be backward compatible across a deployment window (expand/contract, §16.4). How they are
   executed is `atlas-infra` ADR-0008 (proposed).
 
@@ -147,8 +148,8 @@ Local credentials (`atlas`/`atlas`) are throwaway values, bound to `127.0.0.1`, 
 | # (§21) | Decision                                                                                               | Where                                             | Decision or recommended default                                                                                      |
 | ------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | 1, 9    | Identity provider; native login and secure storage                                                     | `atlas-microservices` ADR-0005                    | IdP **decided**: Microsoft Entra External ID; provider-neutral OIDC; BFF session (web); PKCE system browser (native) |
-| 2       | Kubernetes platform and region                                                                         | `atlas-infra` ADR-0003, ADR-0009, COST-COMPARISON | platform **decided**: k3s on one B2as_v2 VM (prod as a namespace); region Germany West Central (proposed)            |
-| 3, 11   | Database hosting, backup/restore, RPO/RTO                                                              | `atlas-infra` ADR-0004                            | hosting **decided**: Flexible Server B1ms, two servers; backup values see infra ADR                                  |
+| 2       | Kubernetes platform and region                                                                         | `atlas-infra` ADR-0003, ADR-0009, COST-COMPARISON | platform **decided**: k3s, one VM per stage (ADR-0011); region Germany West Central (proposed)                       |
+| 3, 11   | Database hosting, backup/restore, RPO/RTO                                                              | `atlas-infra` ADR-0004                            | hosting **decided**: Flexible Server, test B1ms and prod B2s (ADR-0011); backup values see infra ADR                 |
 | 4       | Frontend hosting                                                                                       | `atlas-infra` ADR-0006                            | nginx container behind the same Ingress (matches this document)                                                      |
 | 10      | Production secrets                                                                                     | `atlas-infra` ADR-0005                            | External Secrets Operator + Azure Key Vault                                                                          |
 | —       | Capacitor API origin (cross-origin from `capacitor://localhost` / `https://localhost`) and CORS policy | PLAN-FRONTEND, `atlas-microservices` ADR-0005     | decide with the auth spike in Phase 9; no CORS in web environments                                                   |
