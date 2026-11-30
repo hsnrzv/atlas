@@ -14,8 +14,8 @@
    tokens ([component-mapping.md](../design/component-mapping.md), [design-tokens.md](../design/design-tokens.md)).
 2. **Backend decides the numbers.** Progress, availability, money, capacity and dates are derived by the backend and
    displayed as given. The client never invents financial data or AI-style insights.
-3. **Swappable data source.** Pages talk to repository ports. A dev-only mock adapter serves the one sample
-   Destination; the HTTP adapter replaces it without touching components.
+3. **Backend-only data.** Pages talk to repository ports, and every build binds the HTTP adapters. The frontend has no
+   mock or demo data: the demo Destination exists only in the backend's local stage (§6.2).
 4. **One codebase for web and native** through Capacitor; the web build is the product.
 5. **WCAG 2.2 AA**, strict CSP (`script-src 'self'`), permissive licences only.
 
@@ -43,7 +43,7 @@ stores (state)             features/<area>/data-access/*.store.ts   signals; cal
   │
 ports (contracts)          core/data-access/ports        abstract classes / InjectionTokens per aggregate
   │
-adapters                   core/data-access/http (prod)  ·  core/data-access/mock (dev only)
+adapters                   core/data-access/http (every build)
   │
 models                     core/models                   API-shaped types (Goal, GoalNode, …) + mappers
 ```
@@ -51,7 +51,7 @@ models                     core/models                   API-shaped types (Goal,
 Rules:
 
 - A layer depends only on layers below it. ESLint `no-restricted-imports` enforces that `shared/**` and
-  `features/*/components/**` never import `data-access`, `mock` or `HttpClient`.
+  `features/*/components/**` never import `data-access` or `HttpClient`; only specs import `core/data-access/testing`.
 - Features never import each other. Shared code moves to `shared/` or `core/`.
 - **View models** are built in stores by pure functions (`toDestinationCardVm(goal)`) that only reshape and format
   (labels, `Intl` dates). They do not compute progress or amounts.
@@ -69,11 +69,10 @@ src/app/
     data-access/
       ports/           goal, dashboard, timeline, connection, award, onboarding repositories, …
       http/            http-goal.repository.ts, problem-details.ts, interceptors
-      mock/            mock-*.repository.ts, mock-plan-state.ts, sample-plan.ts, sample-fixtures.ts (dev only, §6)
       read-model.ts                      readModel(): loading / empty / ready / error signals for read-only pages
-      testing/         plan-testing.ts: providers for specs (mock responder, mock goal repository, en-US)
+      testing/         spec-only: plan-testing.ts, FakeAtlasApi, in-memory/ fakes (FAKE_MODE, fixture plan) (§6.2)
       goal-plan.store.ts                 one Destination's plan; shared by the Destination, Waypoint and Step pages
-      data-access.providers.ts           provideAtlasData() switches adapters
+      data-access.providers.ts           provideAtlasData() binds the HTTP adapters
     plan/              PlanEditor: opens the plan dialogs and confirmations, reports write results
     models/            goal.ts, goal-node.ts, planned-date.ts, money.ts, life-dimension.ts, status-for-node.ts
     theme/             atlas-theme (light / dark / match device)
@@ -130,7 +129,7 @@ is off. A `TitleStrategy` and a focus handler move focus to the page `h1` after 
 The spec's API paths (`/goals/:goalId/nodes/:nodeId`) are API addresses, not UI routes. UI routes use the UI
 vocabulary.
 
-## 6. Data access: ports, mock and REST adapters
+## 6. Data access: ports and REST adapters
 
 ### 6.1 Ports
 
@@ -162,59 +161,48 @@ precision }`, `Money { amount: string, currency }`, statuses and link types as s
   follows paginated collections (`page`, `size=100`), sends `If-Match: "<version>"` on versioned writes and an
   `Idempotency-Key` on creates and completions. Request bodies are hand-written in `http/api-types.ts` from the draft
   API-CONTRACT until F3-5 generates them from the OpenAPI snapshot.
-- `MockDashboardRepository` and `MockGoalRepository` (F2-2) serve **only** the single sample from
-  `project-instruction.md` §10.5 (described in
-  [figma-handoff.md §6](../design/figma-handoff.md#6-sample-data-shown-in-figma)). `MockResponder` adds 400 ms latency
-  and reads a query flag once at start-up, so every Figma state can be reviewed and the mode survives in-app
-  navigation: `?mock=sample` (default), `empty`, `loading` (never answers), `error` (every request fails) and
-  `refresh-error` (the first request succeeds, later ones fail: the Error state with the last saved plan).
-- `provideAtlasData()` registers the adapters from `core/data-access/data-source.ts`. In development builds
-  `angular.json` `fileReplacements` swaps in `data-source.development.ts`, which picks the mock when
-  `environment.dataSource` is `'mock'`. The production file never references `core/data-access/mock/**` and binds
-  the HTTP adapters. To run a development build against a local backend, set `dataSource: 'http'`; `proxy.conf.json`
-  forwards `/api` to `localhost:8080`.
-- `ATLAS_SAMPLE_DATA` (root token, `false` by default) is `true` only while the mock serves the sample. Pages use it
-  for the "Sample plan ·" label from Figma.
+- `provideAtlasData()` registers the HTTP adapters from `core/data-access/data-source.ts` in every build
+  (development, production, the native shells). `ng serve` forwards `/api` to the backend on `localhost:8080` through
+  `proxy.conf.json`; `scripts/serve-static.mjs` does the same for a production build (`ATLAS_API_URL`).
+- **Demo data lives only in the backend's local stage** (atlas-infra ADR-0010). With the profile `local`, the backend
+  seeds the one sample Destination from `project-instruction.md` §10.5 for every new owner (`DemoDataSeeder`,
+  [figma-handoff.md §6](../design/figma-handoff.md#6-sample-data-shown-in-figma)). The `test` and `prod` stages have
+  no demo data, so the frontend shows a real account exactly as it is, including the empty first visit. Run the
+  backend locally (`./mvnw spring-boot:run -Dspring-boot.run.profiles=local` in atlas-microservices, or
+  `atlas-infra/local/stack.sh up`) before `npm start`.
+- On the local stage the backend's dev identity accepts an `X-Atlas-Dev-User` header (`ng serve` forwards it). The e2e
+  suite uses it to give every test its own owner, and so its own freshly seeded plan.
 - `/_design` lives in `src/app/dev-routes.development.ts`. Production builds use the empty `dev-routes.ts`, so the
-  design page and its sample copy never ship.
-- The ESLint boundaries allow imports of `core/data-access/mock/**` only from `data-source.development.ts`, the
-  mock itself, `core/data-access/testing` and specs (F4-7): the production `data-source.ts`, the other top-level
-  data-access files, `http/**`, `auth/**` and `ports/**` may not reach it. `shared/**` and `features/*/components/**`
-  must not import data access. Feature specs use their own fixtures (`features/*/testing/`).
-- Only the `development` and `performance` configurations swap in `data-source.development.ts`. `performance` writes
-  to `dist/atlas-performance` and is never deployed; the image, the native shells and every deployable artefact use
-  the production build.
-- **Bundle guard (CI, F4-7):** `npm run bundle:check` (`scripts/check-bundle-no-mock.mjs`) fails if the production
-  bundle contains the mock sentinel (`ATLAS_MOCK_SENTINEL`) or the sample Destination title. It runs in
-  `npm run verify`, the CI build job, the container image build (`Dockerfile`) and both native jobs of
-  `mobile-validation.yml` before `cap sync`. The CI `performance` job runs it with `--expect-mock` on the mock build,
-  which proves the markers survive minification and the guard can fail.
+  design page and its illustrative component content never ship.
+- **Test doubles are spec-only.** `core/data-access/testing/` holds `FakeAtlasApi` and the in-memory fakes
+  (`testing/in-memory/`, mode token `FAKE_MODE`: `sample`, `empty`, `new`, `loading`, `error`, `refresh-error`). Store
+  specs run once against the in-memory adapters and once against the HTTP adapters talking to `FakeAtlasApi` (gate 8).
+  ESLint forbids importing `testing/**` from any non-spec file; feature specs use their own fixtures
+  (`features/*/testing/`).
+- `shared/**` and `features/*/components/**` must not import data access.
+- **Bundle guard (CI, F4-7):** `npm run bundle:check` (`scripts/check-bundle-no-mock.mjs`) fails if a build contains
+  the demo Destination title. It runs in `npm run verify`, the CI build job, the container image build
+  (`Dockerfile`) and both native jobs of `mobile-validation.yml` before `cap sync`.
 
-### 6.3 Derived values in the mock
+### 6.3 Derived values
 
-Flows D and G in Figma show progress changing after a Step completes (3/5 → 60 %). The backend owns that rule, and
-parts of it are still open (`project-instruction.md` §21 #6: skipped and partially completed work). The mock therefore
-contains **no progress rule** (roadmap R-6, R-12). It serves backend-shaped, **precomputed fixture values** transcribed
-from Figma in `core/data-access/mock/sample-fixtures.ts`: the initial values (20 %, 40 %, …) and, for the scripted
-flows, the response the backend would return after the change (for example 3/5 → 60 %). A change outside those
-scripts updates the node status only; derived values stay as they are. Components and stores never compute progress.
-The fixtures are deleted with the mock (F4-7).
+Flows D and G in Figma show progress changing after a Step completes (3/5 → 60 %). Only the backend derives
+progress, availability and statuses (roadmap R-6, R-12); components and stores display the values it returns and
+never compute them. The in-memory fakes reproduce the Figma values for specs only (`in-memory-recalculation.ts`).
 
-### 6.4 What the mock must not do
+### 6.4 What the frontend must not do
 
 - No invented financial amounts, rates or totals: finance values are absent and the UI says "Illustrative ·
   unverified".
 - No AI-like text, scores or insights; companion copy is static (§9).
-- No extra sample Destinations, curricula or dates beyond the §10.5 sample.
-- "Use sample details" (form) and "Explore sample plan" (onboarding) exist only in dev builds, behind the same
-  environment flag.
+- No demo, sample or placeholder plan data in any build; an empty account shows the empty states.
 
 ### 6.5 Contract decisions (frontend questions FQ-1 … FQ-22)
 
 Figma pages 05–14 and the HTTP adapters raised questions the draft contract did not answer. The backend owner decided
 them on 2026-11-27 (atlas-microservices `docs/implementation/phase-2-contract-review.md` §2, API-CONTRACT). Accepted
-fields are part of the models without a "Proposed" marker. Only the backend derives them (roadmap R-12); the mock
-serves Figma's values and the frontend never computes them. A rejected or deferred element stays out of the UI.
+fields are part of the models without a "Proposed" marker. Only the backend derives them (roadmap R-12) and
+serves them and the frontend never computes them. A rejected or deferred element stays out of the UI.
 
 | ID    | Decision                                                                                                                                      | Frontend                                                                                                                                                     |
 | ----- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -227,7 +215,7 @@ serves Figma's values and the frontend never computes them. A rejected or deferr
 | FQ-7  | Rejected: an application date is a Waypoint with a `dueDate`                                                                                  | not in the Destination form                                                                                                                                  |
 | FQ-8  | Accepted: goal status `DRAFT`, `ACTIVE`, `PAUSED`, `COMPLETED`, `ARCHIVED`; only the first three are set with `PATCH`; lists exclude archived | `archive` returns `ARCHIVED`; lists show non-archived Destinations; the form keeps a `COMPLETED`/`ARCHIVED` status unless one of the settable ones is chosen |
 | FQ-9  | Accepted: note text `body` with `format` `PLAIN` (default) or `MARKDOWN`                                                                      | `GoalNote.body`, rendered as plain text (D13)                                                                                                                |
-| FQ-10 | Changed: `reopen` sets a `COMPLETED` node to `IN_PROGRESS`; an `EARNED` reward returns to `PLANNED`                                           | the mock does the same                                                                                                                                       |
+| FQ-10 | Changed: `reopen` sets a `COMPLETED` node to `IN_PROGRESS`; an `EARNED` reward returns to `PLANNED`                                           | the UI shows the returned statuses                                                                                                                           |
 | FQ-11 | Deferred (after MVP): no node priority; goals have `priority`                                                                                 | no priority filter on Steps                                                                                                                                  |
 | FQ-12 | Accepted: `achievedWaypoints` on the goal detail and goal list (backend Phase 3)                                                              | not shown on Destination detail yet                                                                                                                          |
 | FQ-13 | Accepted: `noteCount` on every node of `GET …/tree` (backend Phase 3)                                                                         | not shown in the Step row yet                                                                                                                                |
@@ -235,7 +223,7 @@ serves Figma's values and the frontend never computes them. A rejected or deferr
 | FQ-15 | Deferred (Phase 6): `GET /connections` needs finance impacts                                                                                  | `GoalConnection` stays a proposed model (marked in `connection.ts`); no amounts                                                                              |
 | FQ-16 | Accepted: `GET /rewards` returns the `Awards` model                                                                                           | Awards page                                                                                                                                                  |
 | FQ-17 | Accepted: onboarding step `areas`; ikigai areas carry `focused`                                                                               | setup saves focus areas; `IkigaiArea.focused`                                                                                                                |
-| FQ-18 | Accepted: a Waypoint with counted Steps follows them                                                                                          | the UI shows the returned status (the mock derives it, `mock-recalculation.ts`)                                                                              |
+| FQ-18 | Accepted: a Waypoint with counted Steps follows them                                                                                          | the UI shows the returned status                                                                                                                             |
 | FQ-19 | Deferred (after MVP): no intention entity                                                                                                     | "Add intention" opens the Destination form for that dimension                                                                                                |
 | FQ-20 | Accepted: `weight` optional, decimal string, `0 < weight ≤ 1`; out of range → `400`                                                           | Connections "connect" sends `{ areaKey, weight }`; the form checks the format, the backend the range                                                         |
 | FQ-21 | Changed: see below                                                                                                                            | the adapters follow the `If-Match` matrix                                                                                                                    |
@@ -442,15 +430,20 @@ WCAG 2.2 AA is a release gate:
 
 ## 16. Testing
 
-| Level     | Tool                                                       | What                                                                                                                                                 |
-| --------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unit      | Vitest                                                     | mappers, view-model builders, layout functions, `statusForNode`, environment flags                                                                   |
-| Component | Vitest + Angular Testing Library (from F2-1a, D12)         | every shared component in each Figma state; inputs/outputs; ARIA                                                                                     |
-| Store     | Vitest with a fake port, or `describe.each(TEST_ADAPTERS)` | loading/empty/error transitions, writes use server responses; the same specs run against the mock and the HTTP adapters with `FakeAtlasApi` (gate 8) |
-| E2E       | Playwright (Chromium, Pixel 7 Chromium, Firefox, WebKit)   | Figma flows A–H, 390/768/1440, dark and light, keyboard only, axe, WCAG checks                                                                       |
-| Visual    | Playwright screenshots in a Linux container                | `/_design` and 11 key pages at 390 and 1440 px in both themes, against baselines                                                                     |
-| Perf      | Playwright with CDP throttling                             | LCP, TBT and CLS budgets of 10 key pages on a mid-range phone profile                                                                                |
-| Contract  | F3-5 OpenAPI snapshot diff                                 | models match the backend contract                                                                                                                    |
+| Level     | Tool                                                       | What                                                                                                                                                            |
+| --------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit      | Vitest                                                     | mappers, view-model builders, layout functions, `statusForNode`, environment flags                                                                              |
+| Component | Vitest + Angular Testing Library (from F2-1a, D12)         | every shared component in each Figma state; inputs/outputs; ARIA                                                                                                |
+| Store     | Vitest with a fake port, or `describe.each(TEST_ADAPTERS)` | loading/empty/error transitions, writes use server responses; the same specs run against the in-memory fakes and the HTTP adapters with `FakeAtlasApi` (gate 8) |
+| E2E       | Playwright (Chromium, Pixel 7 Chromium, Firefox, WebKit)   | Figma flows A–H against the local-stage backend, 390/768/1440, dark and light, keyboard only, axe, WCAG checks                                                  |
+| Visual    | Playwright screenshots in a Linux container                | `/_design` and 11 key pages at 390 and 1440 px in both themes, against baselines                                                                                |
+| Perf      | Playwright with CDP throttling                             | LCP, TBT and CLS budgets of 10 key pages on a mid-range phone profile                                                                                           |
+| Contract  | F3-5 OpenAPI snapshot diff                                 | models match the backend contract                                                                                                                               |
+
+The browser suites (e2e, visual, performance) need the backend running on the local stage (§6.2); CI starts it with
+`.github/actions/local-backend`. `e2e/support/atlas.ts` gives every test its own owner through `X-Atlas-Dev-User`,
+waits for the seeded Destination and exposes it as the `plan` fixture. `GET /connections` is stubbed with Figma's two
+Connections until backend Phase 6 (FQ-15); Loading and Error states are simulated by routing `/api`.
 
 Browser notes for the e2e suite (`e2e/support/`):
 
@@ -467,7 +460,7 @@ Visual regression (`playwright.visual.config.ts`, `e2e/visual/`):
 - The browser always runs in the official Playwright Linux container, so fonts and anti-aliasing match on every
   machine and in CI. Start it with `npm run e2e:visual:start` (podman or docker; `ATLAS_CONTAINER_ENGINE` overrides),
   run `npm run e2e:visual`, and stop it with `npm run e2e:visual:stop`.
-- Pages render with a fixed clock, reduced motion and the sample data. After an approved visual change, update the
+- Pages render with a fixed clock (browser and the dashboard's `today`), reduced motion and the backend's demo plan. After an approved visual change, update the
   baselines with `npm run e2e:visual -- --update-snapshots` and review the PNG diff in the PR.
 
 ## 17. Performance budgets
@@ -482,9 +475,9 @@ Visual regression (`playwright.visual.config.ts`, `e2e/visual/`):
   fold.
 - LCP < 2.5 s, TBT < 200 ms (the lab proxy for INP < 200 ms) and CLS < 0.1 on a mid-range phone profile: Chrome
   DevTools' Fast 4G preset (150 ms, 9 Mbit/s down, 1.5 Mbit/s up) with a 4× CPU slowdown. `npm run e2e:performance`
-  builds the `performance` configuration (production optimisation with the dev-only mock adapter, output
-  `dist/atlas-performance`, never deployed), serves it with gzip (`scripts/serve-static.mjs`) and measures 10 key
-  pages; CI runs it on every PR. The timings include the mock's simulated 400 ms API latency.
+  builds the production configuration, serves it with gzip and an `/api` proxy to the local-stage backend
+  (`scripts/serve-static.mjs`) and measures 10 key pages; CI runs it on every PR. The timings include the real API
+  round trips.
 - The `lighthouse` npm package is not a dependency: its tree includes `sentry`, which uses the source-available
   FSL-1.1 licence. Lighthouse scores are a manual pre-release check in Chrome DevTools (production-readiness §1).
 

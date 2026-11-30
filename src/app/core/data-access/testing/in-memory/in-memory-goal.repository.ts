@@ -1,21 +1,20 @@
 import { inject, Injectable } from '@angular/core';
 import { map, type Observable } from 'rxjs';
-import type { Goal, GoalId, GoalSummary, SecondaryArea } from '../../models/goal';
+import type { Goal, GoalId, GoalSummary, SecondaryArea } from '../../../models/goal';
 import type {
   GoalDependency,
   GoalDraft,
   GoalQuery,
   NodeDraft,
   NodePatch,
-} from '../../models/goal-commands';
-import type { GoalNode, GoalTree, NodeId } from '../../models/goal-node';
-import type { GoalNote } from '../../models/goal-note';
-import { childrenOf, descendantIds } from '../../models/goal-tree';
-import { AtlasDataError } from '../data-error';
-import { GoalRepository } from '../ports/goal.repository';
-import { MockPlanState } from './mock-plan-state';
-import { MockResponder } from './mock-responder';
-import { ATLAS_MOCK_SENTINEL } from './sentinel';
+} from '../../../models/goal-commands';
+import type { GoalNode, GoalTree, NodeId } from '../../../models/goal-node';
+import type { GoalNote } from '../../../models/goal-note';
+import { childrenOf, descendantIds } from '../../../models/goal-tree';
+import { AtlasDataError } from '../../data-error';
+import { GoalRepository } from '../../ports/goal.repository';
+import { InMemoryPlanState } from './in-memory-plan-state';
+import { FakeResponder } from './fake-responder';
 
 function summary(goal: Goal): GoalSummary {
   const { id, title, primaryAreaKey, status, targetDate, progress, nextAvailableNode, reward } =
@@ -52,14 +51,13 @@ function compare(sort: GoalQuery['sort']): (a: Goal, b: Goal) => number {
 const trimmed = (value: string | null): string | null => value?.trim() || null;
 
 /**
- * Dev-only goal adapter (F2-2, F3-1, F3-2) over the session's `MockPlanState`. Reads and writes go through the
- * `?mock=` responder, so latency and error modes apply to both. Never referenced by production builds.
+ * Spec-only goal adapter (F2-2, F3-1, F3-2) over the session's `InMemoryPlanState`. Reads and writes go through the
+ * `FAKE_MODE` responder, so latency and error modes apply to both. Never referenced by production builds.
  */
 @Injectable({ providedIn: 'root' })
-export class MockGoalRepository extends GoalRepository {
-  readonly source = ATLAS_MOCK_SENTINEL;
-  private readonly responder = inject(MockResponder);
-  private readonly state = inject(MockPlanState);
+export class InMemoryGoalRepository extends GoalRepository {
+  private readonly responder = inject(FakeResponder);
+  private readonly state = inject(InMemoryPlanState);
 
   list(query: GoalQuery = {}): Observable<readonly GoalSummary[]> {
     const read = () =>
@@ -149,7 +147,7 @@ export class MockGoalRepository extends GoalRepository {
     });
   }
 
-  // `version` is optional here so mock specs can drive actions without tracking versions; the ports require it.
+  // `version` is optional here so fake-backed specs can drive actions without tracking versions; the ports require it.
   archive(goalId: GoalId, version?: number): Observable<Goal> {
     return this.write(() => {
       const goal = this.state.goal(goalId);
@@ -430,7 +428,7 @@ export class MockGoalRepository extends GoalRepository {
     }
   }
 
-  /** A read with the `?mock=` mode; errors thrown by `read` reach the subscriber. */
+  /** A read with the `FAKE_MODE` mode; errors thrown by `read` reach the subscriber. */
   private answer<T>(resource: string, read: () => T): Observable<T> {
     return this.responder
       .respond<() => T>(

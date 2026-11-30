@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
 import { expectNoAxeViolations, expectNoHorizontalOverflow } from './support/a11y';
+import { expect, test } from './support/atlas';
 import { pressTab } from './support/keyboard';
 
 test.describe('design foundation (/_design)', () => {

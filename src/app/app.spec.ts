@@ -5,10 +5,10 @@ import { App } from './app';
 import { routes } from './app.routes';
 import { ATLAS_ENVIRONMENT, AtlasEnvironment } from './core/config/atlas-environment';
 import { provideAtlasData } from './core/data-access/data-access.providers';
+import { providePlanTesting } from './core/data-access/testing/plan-testing';
 
 function setup(devTools: boolean) {
   const environment: AtlasEnvironment = {
-    dataSource: 'mock',
     devTools,
     companionArt: false,
     auth: false,
@@ -19,6 +19,7 @@ function setup(devTools: boolean) {
       provideRouter(routes, withComponentInputBinding()),
       { provide: ATLAS_ENVIRONMENT, useValue: environment },
       provideAtlasData(),
+      providePlanTesting(),
     ],
   });
 }

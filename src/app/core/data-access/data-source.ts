@@ -15,8 +15,8 @@ import { OnboardingRepository } from './ports/onboarding.repository';
 import { TimelineRepository } from './ports/timeline.repository';
 
 /**
- * Production data source: the HTTP adapters (F4-1). `angular.json` swaps this file for `data-source.development.ts`
- * in development builds, so the production bundle never references `mock/**` (frontend.md §6.2).
+ * The data source of every build: the HTTP adapters (F4-1). The development server reaches the local backend through
+ * `proxy.conf.json`; demo data lives only in the backend's local stage (frontend.md §6.2).
  */
 export function dataSourceProviders(): Provider[] {
   return [

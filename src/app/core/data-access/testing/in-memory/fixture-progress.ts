@@ -1,9 +1,9 @@
-import type { Progress } from '../../models/progress';
+import type { Progress } from '../../../models/progress';
 
 /**
  * Backend-derived values for the sample, transcribed from Figma page 05 (roadmap R-6). They seed the sample; after
- * a write, `mock-recalculation.ts` simulates the backend and reproduces them (its spec checks this). Deleted with the
- * mock (F4-7).
+ * a write, `in-memory-recalculation.ts` simulates the backend and reproduces them (its spec checks this).
+ * Spec-only.
  */
 export const SAMPLE_PROGRESS: {
   readonly goal: Progress;

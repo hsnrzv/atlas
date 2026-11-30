@@ -1,17 +1,16 @@
 import { inject, Injectable } from '@angular/core';
 import type { Observable } from 'rxjs';
-import type { Dashboard, DashboardGoal, LifeBalanceEntry } from '../../models/dashboard';
-import type { Goal } from '../../models/goal';
-import type { GoalNode } from '../../models/goal-node';
-import type { IkigaiAreaKey } from '../../models/life-dimension';
-import type { IsoDate } from '../../models/planned-date';
-import { DashboardRepository } from '../ports/dashboard.repository';
-import { MockPlanState } from './mock-plan-state';
-import { MockResponder } from './mock-responder';
-import { areaProgress, nextOpenWaypoint } from './mock-recalculation';
-import { SAMPLE_COMPLETION_TIMES } from './sample-fixtures';
-import { SAMPLE_GOAL, SAMPLE_GOAL_ID, SAMPLE_NODE_IDS as N, SAMPLE_NODES } from './sample-plan';
-import { ATLAS_MOCK_SENTINEL } from './sentinel';
+import type { Dashboard, DashboardGoal, LifeBalanceEntry } from '../../../models/dashboard';
+import type { Goal } from '../../../models/goal';
+import type { GoalNode } from '../../../models/goal-node';
+import type { IkigaiAreaKey } from '../../../models/life-dimension';
+import type { IsoDate } from '../../../models/planned-date';
+import { DashboardRepository } from '../../ports/dashboard.repository';
+import { InMemoryPlanState } from './in-memory-plan-state';
+import { FakeResponder } from './fake-responder';
+import { areaProgress, nextOpenWaypoint } from './in-memory-recalculation';
+import { SAMPLE_COMPLETION_TIMES } from './fixture-progress';
+import { SAMPLE_GOAL, SAMPLE_GOAL_ID, SAMPLE_NODE_IDS as N, SAMPLE_NODES } from './fixture-plan';
 
 /** Ikigai areas in API order with their contract labels (API-CONTRACT §9.4). */
 export const SAMPLE_AREAS: readonly (readonly [IkigaiAreaKey, string])[] = [
@@ -33,12 +32,12 @@ export function localToday(now = new Date()): IsoDate {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
-interface MockGoalPlan {
+interface FakeGoalPlan {
   readonly goal: Goal;
   readonly nodes: readonly GoalNode[];
 }
 
-function lifeBalance(plans: readonly MockGoalPlan[]): LifeBalanceEntry[] {
+function lifeBalance(plans: readonly FakeGoalPlan[]): LifeBalanceEntry[] {
   return SAMPLE_AREAS.map(([areaKey, label]) => {
     const inArea = plans.filter((plan) => plan.goal.primaryAreaKey === areaKey);
     return {
@@ -50,7 +49,7 @@ function lifeBalance(plans: readonly MockGoalPlan[]): LifeBalanceEntry[] {
   });
 }
 
-function dashboardGoal({ goal, nodes }: MockGoalPlan): DashboardGoal {
+function dashboardGoal({ goal, nodes }: FakeGoalPlan): DashboardGoal {
   const next = nextOpenWaypoint(nodes);
   const waypoints = nodes
     .filter((node) => node.parentId === null && node.nodeType !== 'TASK')
@@ -85,10 +84,10 @@ function dashboardGoal({ goal, nodes }: MockGoalPlan): DashboardGoal {
 
 /**
  * The dashboard of the session's Destinations, oldest first so the §10.5 sample stays the My Atlas focus. Progress,
- * Waypoint statuses and the next Waypoint come from the simulated recalculation (`mock-recalculation.ts`).
+ * Waypoint statuses and the next Waypoint come from the simulated recalculation (`in-memory-recalculation.ts`).
  */
-export function mockDashboard(
-  plans: readonly MockGoalPlan[],
+export function fakeDashboard(
+  plans: readonly FakeGoalPlan[],
   completedAt: (nodeId: string) => string | null = () => null,
   today: IsoDate = localToday(),
 ): Dashboard {
@@ -140,7 +139,7 @@ export function mockDashboard(
 
 /** The untouched §10.5 sample's dashboard (Figma page 05). */
 export function sampleDashboard(today?: IsoDate): Dashboard {
-  return mockDashboard(
+  return fakeDashboard(
     [{ goal: SAMPLE_GOAL, nodes: SAMPLE_NODES }],
     (id) => SAMPLE_COMPLETION_TIMES[id] ?? null,
     today,
@@ -148,23 +147,22 @@ export function sampleDashboard(today?: IsoDate): Dashboard {
 }
 
 export function emptyDashboard(today?: IsoDate): Dashboard {
-  return mockDashboard([], undefined, today);
+  return fakeDashboard([], undefined, today);
 }
 
 /**
- * Dev-only dashboard adapter (F2-2). Built from the session's `MockPlanState`, so every session Destination and its
+ * Spec-only dashboard adapter (F2-2). Built from the session's `InMemoryPlanState`, so every session Destination and its
  * writes show on My Atlas, Life Dimensions, Journey and Milestone Awards. `today` is the user's local date. Never
  * referenced by production builds.
  */
 @Injectable({ providedIn: 'root' })
-export class MockDashboardRepository extends DashboardRepository {
-  readonly source = ATLAS_MOCK_SENTINEL;
-  private readonly responder = inject(MockResponder);
-  private readonly state = inject(MockPlanState);
+export class InMemoryDashboardRepository extends DashboardRepository {
+  private readonly responder = inject(FakeResponder);
+  private readonly state = inject(InMemoryPlanState);
 
   dashboard(): Observable<Dashboard> {
     const current = () =>
-      mockDashboard(
+      fakeDashboard(
         this.state.goals
           .filter((goal) => goal.status !== 'ARCHIVED')
           .sort((a, b) => a.createdAt.localeCompare(b.createdAt))

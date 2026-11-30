@@ -39,8 +39,6 @@ import { GOAL_STATUS_OPTIONS } from '../../../../shared/utils/plan-format';
 export interface GoalFormDialogData {
   readonly mode: 'create' | 'edit';
   readonly initial: GoalDraft;
-  /** Offered as "Use sample details" while creating, in sample mode only. */
-  readonly sample: GoalDraft | null;
   /** Life Dimension chosen before the form opened (Life Dimensions "Add intention"); kept while creating. */
   readonly area?: IkigaiAreaKey;
   save(draft: GoalDraft): Promise<FormSaveError | null>;
@@ -139,13 +137,6 @@ export class AtlasGoalFormDialog {
 
   protected heading(): string {
     return this.data.mode === 'create' ? 'Create destination' : 'Edit destination';
-  }
-
-  protected useSample(): void {
-    if (this.data.sample) {
-      this.goal().reset(toModel(this.data.sample, 'edit'));
-      this.formError.set(null);
-    }
   }
 
   protected error(field: FieldTree<string>): string | null {

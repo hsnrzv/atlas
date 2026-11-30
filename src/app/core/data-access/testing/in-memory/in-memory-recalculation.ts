@@ -1,5 +1,5 @@
-import type { Goal } from '../../models/goal';
-import type { GoalDependency } from '../../models/goal-commands';
+import type { Goal } from '../../../models/goal';
+import type { GoalDependency } from '../../../models/goal-commands';
 import type {
   GoalNode,
   GoalNodeRef,
@@ -7,15 +7,15 @@ import type {
   NodeAvailability,
   NodeId,
   NodeStatus,
-} from '../../models/goal-node';
-import type { Progress } from '../../models/progress';
+} from '../../../models/goal-node';
+import type { Progress } from '../../../models/progress';
 
 /**
- * Dev-only stand-in for the backend's recalculation after a write (production-readiness §2.1), so a Destination
+ * Spec-only stand-in for the backend's recalculation after a write (production-readiness §2.1), so a Destination
  * created in the session behaves like the sample. It applies the documented defaults of project-instruction §5.4
  * and §5.5 (leaf roll-up, weight 1, all prerequisites required) plus the provisional assumptions marked below; the
  * backend owns the real rules (roadmap R-12, frontend.md §6.3). Production code never imports it, and it is deleted
- * with the mock (F4-7). It reproduces the Figma sample values: 40 % · 2 of 5 and 20 % · 2 of 10.
+ * with the in-memory fakes. It reproduces the Figma values: 40 % · 2 of 5 and 20 % · 2 of 10.
  */
 
 /** Provisional (R-12, project-instruction §21 #6): skipped and cancelled work leaves the denominator. */
@@ -83,7 +83,7 @@ export function progressOf(
   };
 }
 
-/** §5.5: blocked while any prerequisite is open; an override (none in the mock UI) keeps the node open. */
+/** §5.5: blocked while any prerequisite is open; an override (none in the fakes) keeps the node open. */
 function availabilityOf(
   node: GoalNode,
   nodes: readonly GoalNode[],

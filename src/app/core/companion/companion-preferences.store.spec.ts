@@ -42,7 +42,7 @@ describe('CompanionPreferencesStore', () => {
       providers: [
         {
           provide: ATLAS_ENVIRONMENT,
-          useValue: { dataSource: 'mock', devTools: true, companionArt: true, auth: false },
+          useValue: { devTools: true, companionArt: true, auth: false },
         },
       ],
     });

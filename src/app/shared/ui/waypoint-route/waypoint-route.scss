@@ -84,6 +84,9 @@
 }
 
 .link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--size-touch-target-min);
   color: inherit;
   text-decoration: underline;
   text-decoration-color: var(--color-border-subtle);

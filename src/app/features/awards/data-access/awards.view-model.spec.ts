@@ -91,7 +91,7 @@ const awards: Awards = {
 };
 
 describe('awards view model', () => {
-  const vm = toAwardsVm({ awards, dashboard }, 'en-US', false);
+  const vm = toAwardsVm({ awards, dashboard }, 'en-US');
 
   it('uses the backend counts', () => {
     expect(vm.summary).toEqual({

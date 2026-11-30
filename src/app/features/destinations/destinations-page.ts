@@ -90,11 +90,6 @@ export class DestinationsPage implements OnInit {
   protected readonly count = computed(() =>
     countText(this.store.destinations().length, this.store.filters()),
   );
-  protected readonly description = computed(() =>
-    this.store.sample
-      ? 'Sample plan · changes stay in this browser session.'
-      : 'The places your life is moving toward.',
-  );
 
   constructor() {
     this.store.enter();
@@ -133,7 +128,6 @@ export class DestinationsPage implements OnInit {
       mode: 'create',
       initial: EMPTY_GOAL_DRAFT,
       area,
-      sample: this.store.sampleDraft,
       save: async (draft) => {
         const result = await this.store.create(draft);
         if ('failure' in result) {

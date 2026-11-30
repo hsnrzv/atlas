@@ -1,32 +1,39 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, pinToday, stubConnections, test, type SeededPlan } from '../support/atlas';
 
 /**
- * A-2: full-page screenshots of the key pages at the mobile and desktop Figma frame widths in both themes.
- * Update baselines after an approved visual change with `npm run e2e:visual -- --update-snapshots`.
+ * A-2: full-page screenshots of the key pages at the mobile and desktop Figma frame widths in both themes, showing
+ * the plan the local backend seeds for each test's owner. Update baselines after an approved visual change with
+ * `npm run e2e:visual -- --update-snapshots` (backend running on the local stage).
  */
-const GOAL = '/destinations/sample-goal-masters';
-const PAGES = [
-  { name: 'design-foundation', path: '/_design', mock: 'sample' },
-  { name: 'welcome', path: '/welcome', mock: 'new' },
-  { name: 'my-atlas', path: '/atlas', mock: 'sample' },
-  { name: 'destinations', path: '/destinations', mock: 'sample' },
-  { name: 'destination', path: GOAL, mock: 'sample' },
-  { name: 'waypoint', path: `${GOAL}/waypoints/sample-node-submit-application`, mock: 'sample' },
-  { name: 'step', path: `${GOAL}/steps/sample-node-draft-statement`, mock: 'sample' },
-  { name: 'journey', path: '/journey', mock: 'sample' },
-  { name: 'connections', path: '/connections', mock: 'sample' },
-  { name: 'awards', path: '/awards', mock: 'sample' },
-  { name: 'dimensions', path: '/dimensions', mock: 'sample' },
-  { name: 'settings', path: '/settings', mock: 'sample' },
-] as const;
+interface Shot {
+  name: string;
+  path: string | ((plan: SeededPlan) => string);
+  onboarded?: false;
+}
+const PAGES: readonly Shot[] = [
+  { name: 'design-foundation', path: '/_design' },
+  { name: 'welcome', path: '/welcome', onboarded: false },
+  { name: 'my-atlas', path: '/atlas' },
+  { name: 'destinations', path: '/destinations' },
+  { name: 'destination', path: (plan) => plan.goalPath },
+  { name: 'waypoint', path: (plan) => plan.waypoint('Submit application') },
+  { name: 'step', path: (plan) => plan.step('Draft personal statement') },
+  { name: 'journey', path: '/journey' },
+  { name: 'connections', path: '/connections' },
+  { name: 'awards', path: '/awards' },
+  { name: 'dimensions', path: '/dimensions' },
+  { name: 'settings', path: '/settings' },
+];
 
 const LAYOUTS = [
   { name: 'mobile', width: 390, height: 844 },
   { name: 'desktop', width: 1440, height: 900 },
 ] as const;
 
-/** Relative dates ("in 3 months") and the Journey window depend on today. */
+/** Relative dates ("in 3 months") and the Journey window depend on today, in the browser and in the backend. */
 const TODAY = new Date('2026-11-16T09:00:00');
+const TODAY_DATE = '2026-11-16';
 
 async function settle(page: Page, mobile: boolean): Promise<void> {
   await expect(page.locator('main h1, h1').first()).toBeVisible();
@@ -45,15 +52,21 @@ for (const layout of LAYOUTS) {
     test.use({ viewport: { width: layout.width, height: layout.height } });
 
     for (const theme of ['light', 'dark'] as const) {
-      for (const { name, path, mock } of PAGES) {
-        test(`${name} in ${theme}`, async ({ page }) => {
-          await page.clock.setFixedTime(TODAY);
-          await page.emulateMedia({ reducedMotion: 'reduce' });
-          await page.addInitScript((value) => localStorage.setItem('atlas.theme', value), theme);
-          await page.goto(`${path}?mock=${mock}`);
-          await settle(page, layout.width < 768);
-          await expect(page).toHaveScreenshot(`${name}-${layout.name}-${theme}.png`, {
-            fullPage: true,
+      for (const { name, path, onboarded } of PAGES) {
+        test.describe(() => {
+          test.use({ onboarded: onboarded ?? true });
+
+          test(`${name} in ${theme}`, async ({ page, plan }) => {
+            await page.clock.setFixedTime(TODAY);
+            await page.emulateMedia({ reducedMotion: 'reduce' });
+            await page.addInitScript((value) => localStorage.setItem('atlas.theme', value), theme);
+            await stubConnections(page, plan);
+            await pinToday(page, TODAY_DATE);
+            await page.goto(typeof path === 'string' ? path : path(plan));
+            await settle(page, layout.width < 768);
+            await expect(page).toHaveScreenshot(`${name}-${layout.name}-${theme}.png`, {
+              fullPage: true,
+            });
           });
         });
       }

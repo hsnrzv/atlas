@@ -3,10 +3,10 @@ import { provideRouter, Router, type UrlTree } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { AtlasDataError } from '../data-access/data-error';
 import {
-  MOCK_LATENCY_MS,
+  FAKE_LATENCY_MS,
   providePlanTesting,
   TEST_ADAPTERS,
-  type MockMode,
+  type FakeMode,
 } from '../data-access/testing/plan-testing';
 import { OnboardingRepository } from '../data-access/ports/onboarding.repository';
 import type { Onboarding } from '../models/onboarding';
@@ -61,12 +61,12 @@ describe.each(TEST_ADAPTERS)('OnboardingStore (%s adapter)', (adapter) => {
 
   async function settle<T>(promise: Promise<T>): Promise<T> {
     for (let i = 0; i < 4; i++) {
-      await vi.advanceTimersByTimeAsync(MOCK_LATENCY_MS);
+      await vi.advanceTimersByTimeAsync(FAKE_LATENCY_MS);
     }
     return promise;
   }
 
-  function setupWith(mode: MockMode) {
+  function setupWith(mode: FakeMode) {
     TestBed.configureTestingModule({
       providers: [provideRouter([]), providePlanTesting(mode, adapter)],
     });

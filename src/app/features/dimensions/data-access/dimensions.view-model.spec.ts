@@ -33,7 +33,7 @@ const dashboard = {
 
 describe('dimensions view model', () => {
   it('lists the seven dimensions and links only those with Destinations', () => {
-    const vm = toDimensionsVm(dashboard, 'en-US', true);
+    const vm = toDimensionsVm(dashboard, 'en-US');
 
     expect(vm.cards.map((card) => card.key)).toEqual([
       'career',
@@ -54,16 +54,14 @@ describe('dimensions view model', () => {
       progress: null,
       action: { label: 'Add intention', path: '/destinations', query: { create: 'HEALTH' } },
     });
-    expect(vm.meta).toBe('Sample plan · November 15, 2026 · 1 active Destination');
     expect(vm.summary).toContain('Career: 1 Destination · 20% complete.');
   });
 
   it('describes one dimension with its Destinations and next step', () => {
-    const vm = toDimensionDetailVm('career', dashboard, 'en-US', false)!;
+    const vm = toDimensionDetailVm('career', dashboard, 'en-US')!;
 
     expect(vm.dimension.label).toBe('Career');
     expect(vm.description).toBe('A direction for learning, work and what comes next.');
-    expect(vm.meta).toBeNull();
     expect(vm.goals).toHaveLength(1);
     expect(vm.goals[0]).toMatchObject({
       title: 'Complete a Master’s degree',
@@ -76,7 +74,7 @@ describe('dimensions view model', () => {
   });
 
   it('has no Destinations for an unused dimension and no view for an unknown key', () => {
-    expect(toDimensionDetailVm('health', dashboard, 'en-US', false)?.goals).toEqual([]);
-    expect(toDimensionDetailVm('wealth', dashboard, 'en-US', false)).toBeNull();
+    expect(toDimensionDetailVm('health', dashboard, 'en-US')?.goals).toEqual([]);
+    expect(toDimensionDetailVm('wealth', dashboard, 'en-US')).toBeNull();
   });
 });

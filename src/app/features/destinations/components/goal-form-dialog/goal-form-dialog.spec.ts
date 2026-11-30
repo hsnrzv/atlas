@@ -3,7 +3,7 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import type { GoalDraft } from '../../../../core/models/goal-commands';
 import { AtlasGoalFormDialog, EMPTY_GOAL_DRAFT, type GoalFormDialogData } from './goal-form-dialog';
 
-const SAMPLE: GoalDraft = {
+const DRAFT: GoalDraft = {
   title: 'Earn a master’s degree',
   outcome: 'Graduate with a master’s degree',
   description: 'Grow into research work',
@@ -19,7 +19,6 @@ describe('AtlasGoalFormDialog', () => {
     const data: GoalFormDialogData = {
       mode: 'create',
       initial: EMPTY_GOAL_DRAFT,
-      sample: null,
       save: vi.fn(async () => null),
       ...overrides,
     };
@@ -53,14 +52,11 @@ describe('AtlasGoalFormDialog', () => {
     expect(errors).toContain('Choose a Life Dimension.');
   });
 
-  it('offers sample details only in sample mode and saves them', async () => {
-    expect(render().host.textContent).not.toContain('Use sample details');
-    TestBed.resetTestingModule();
-    const { fixture, data, close, submitForm, button } = render({ sample: SAMPLE });
-    button('Use sample details').click();
-    fixture.detectChanges();
+  it('saves an edited Destination and closes', async () => {
+    const { host, data, close, submitForm } = render({ mode: 'edit', initial: DRAFT });
+    expect(host.textContent).not.toContain('Use sample details');
     await submitForm();
-    expect(data.save).toHaveBeenCalledWith(SAMPLE);
+    expect(data.save).toHaveBeenCalledWith(DRAFT);
     expect(close).toHaveBeenCalledWith(true);
   });
 
@@ -69,7 +65,7 @@ describe('AtlasGoalFormDialog', () => {
       message: 'Check the highlighted fields.',
       fieldErrors: { title: 'A Destination with this name exists.' },
     }));
-    const { fixture, host, close, submitForm } = render({ mode: 'edit', initial: SAMPLE, save });
+    const { fixture, host, close, submitForm } = render({ mode: 'edit', initial: DRAFT, save });
     expect(host.querySelector('h2')?.textContent).toBe('Edit destination');
     await submitForm();
     fixture.detectChanges();

@@ -41,13 +41,13 @@ flowchart LR
   api -. "advisory suggestions,<br/>user approval required" .-> llm
 ```
 
-| External system                                    | Purpose                                                                                                         | Status                                                                                         |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| OIDC identity provider                             | Sign-in. Proposed: BFF session for the web, PKCE system browser for Capacitor (`atlas-microservices` ADR-0005). | Microsoft Entra External ID, decided 2026-11-12; needed before any public deployment (Phase 9) |
-| GitHub                                             | Source, pull requests, Actions CI, GHCR images, Dependabot                                                      | in use (repositories created)                                                                  |
-| Kubernetes environments (`dev`, `staging`, `prod`) | Run the containers through Argo CD                                                                              | k3s on one Azure VM, decided 2026-11-12 (`atlas-infra` ADR-0003, ADR-0009); region _(open)_    |
-| App Store Connect / Google Play                    | Mobile distribution                                                                                             | Phase 10                                                                                       |
-| LLM / MCP provider                                 | Planning suggestions; never executes without explicit approval (§8)                                             | post-MVP                                                                                       |
+| External system                    | Purpose                                                                                                         | Status                                                                                                                   |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| OIDC identity provider             | Sign-in. Proposed: BFF session for the web, PKCE system browser for Capacitor (`atlas-microservices` ADR-0005). | Microsoft Entra External ID, decided 2026-11-12; needed before any public deployment (Phase 9)                           |
+| GitHub                             | Source, pull requests, Actions CI, GHCR images, Dependabot                                                      | in use (repositories created)                                                                                            |
+| Kubernetes stages (`test`, `prod`) | Run the containers through Argo CD                                                                              | k3s on one Azure VM, decided 2026-11-12, stages 2026-11-30 (`atlas-infra` ADR-0003, ADR-0009, ADR-0010); region _(open)_ |
+| App Store Connect / Google Play    | Mobile distribution                                                                                             | Phase 10                                                                                                                 |
+| LLM / MCP provider                 | Planning suggestions; never executes without explicit approval (§8)                                             | post-MVP                                                                                                                 |
 
 ## 2. Containers (runtime view)
 
@@ -58,7 +58,7 @@ flowchart TB
     capapp["Capacitor 8 shell<br/>(bundled SPA, Phase 10)"]
   end
 
-  subgraph env["Environment (local compose · Kubernetes dev/staging/prod)"]
+  subgraph env["Stage (local compose · Kubernetes test/prod)"]
     edge["Edge / Ingress (TLS)<br/>/api/ → backend<br/>everything else → frontend"]
     fe["atlas-frontend container<br/>nginx-unprivileged :8080<br/>static SPA · CSP · /healthz"]
     be["atlas-backend container<br/>Spring Boot 4 · Java 25 :8080<br/>/api/v1 · /actuator/health/*"]
@@ -77,12 +77,12 @@ flowchart TB
   secrets -. "DB credentials,<br/>OIDC client secret" .-> be
 ```
 
-| Container      | Owner repo                                               | Technology                                                                                | Contract                                                                                                                                                                                                                                                   |
-| -------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Frontend       | `atlas`                                                  | Angular 22 build served by `nginxinc/nginx-unprivileged:1.30-alpine`                      | Port 8080, non-root (uid 101); SPA fallback to `index.html`; `GET /healthz` → 200; hashed assets `immutable`, `index.html` `no-cache`; strict CSP (`script-src 'self'`); `/api/*` → 404 in the frontend container (the edge must route it)                 |
-| Backend        | `atlas-microservices`                                    | Spring Boot 4 modular monolith (Spring Modulith), Java 25; versions in the backend notice | Port 8080; API under `/api/v1`; `/actuator/health`, `/liveness`, `/readiness`, `/info` only; config `SPRING_PROFILES_ACTIVE` (`local`, `dev`, `staging`, `prod`) and `SPRING_DATASOURCE_URL`/`_USERNAME`/`_PASSWORD`; structured JSON logs outside `local` |
-| Database       | `atlas-microservices` (schema) · `atlas-infra` (hosting) | PostgreSQL 18 (`postgres:18.6-alpine` locally)                                            | Database, user and schema `atlas`; `public` unused; migrations only through Flyway; hosting: Azure Database for PostgreSQL Flexible Server B1ms, non-prod and prod servers (`atlas-infra` ADR-0004)                                                        |
-| Edge / Ingress | `atlas-infra`                                            | `nginx:1.30-alpine` locally; Kubernetes Ingress in clusters                               | Same-origin routing, so the web needs no CORS and the BFF session cookie can work; TLS termination in clusters                                                                                                                                             |
+| Container      | Owner repo                                               | Technology                                                                                | Contract                                                                                                                                                                                                                                                                      |
+| -------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend       | `atlas`                                                  | Angular 22 build served by `nginxinc/nginx-unprivileged:1.30-alpine`                      | Port 8080, non-root (uid 101); SPA fallback to `index.html`; `GET /healthz` → 200; hashed assets `immutable`, `index.html` `no-cache`; strict CSP (`script-src 'self'`); `/api/*` → 404 in the frontend container (the edge must route it)                                    |
+| Backend        | `atlas-microservices`                                    | Spring Boot 4 modular monolith (Spring Modulith), Java 25; versions in the backend notice | Port 8080; API under `/api/v1`; `/actuator/health`, `/liveness`, `/readiness`, `/info` only; config `SPRING_PROFILES_ACTIVE` (`local`, `test`, `prod`; demo data only with `local`) and `SPRING_DATASOURCE_URL`/`_USERNAME`/`_PASSWORD`; structured JSON logs outside `local` |
+| Database       | `atlas-microservices` (schema) · `atlas-infra` (hosting) | PostgreSQL 18 (`postgres:18.6-alpine` locally)                                            | Database, user and schema `atlas`; `public` unused; migrations only through Flyway; hosting: one Azure Database for PostgreSQL Flexible Server B1ms with `atlas_test` and `atlas_prod` (`atlas-infra` ADR-0004, ADR-0010)                                                     |
+| Edge / Ingress | `atlas-infra`                                            | `nginx:1.30-alpine` locally; Kubernetes Ingress in clusters                               | Same-origin routing, so the web needs no CORS and the BFF session cookie can work; TLS termination in clusters                                                                                                                                                                |
 
 **Same-origin rule.** The SPA calls relative URLs (`/api/v1/...`). No API host is compiled into the bundle, and one
 image runs in every environment. `ng serve` mirrors this with `proxy.conf.json` (`/api` → `http://localhost:8080`).
@@ -94,13 +94,15 @@ flowchart LR
   dev["Developer"] -- "PR (feat/…, fix/…)" --> repoFE["atlas"] & repoBE["atlas-microservices"]
   repoFE -- "Frontend CI<br/>lint · tests · e2e · build" --> ghcr[("GHCR<br/>atlas-frontend")]
   repoBE -- "Backend CI<br/>verify · Modulith · Testcontainers" --> ghcr2[("GHCR<br/>atlas-backend")]
-  ghcr & ghcr2 -- "image tag + digest<br/>(bot PR)" --> infra["atlas-infra<br/>environments/dev|staging|prod"]
-  infra -- "Argo CD sync<br/>dev: auto · staging/prod: manual" --> k8s["Kubernetes<br/>k3s on an Azure VM"]
+  ghcr & ghcr2 -- "image tag + digest<br/>(bot PR)" --> infra["atlas-infra<br/>environments/test|prod"]
+  infra -- "Argo CD sync<br/>test: auto · prod: manual" --> k8s["Kubernetes<br/>k3s on an Azure VM"]
 ```
 
-- Images are immutable (tag plus digest). The same digest is promoted `dev` → `staging` → `prod` through reviewed PRs
-  (`atlas-infra` ADR-0007, accepted). On `main`, both container workflows publish `main-<sha>` to GHCR with provenance
-  and SBOM attestations and open a bump PR to `atlas-infra` `environments/dev` through a GitHub App.
+- Images are immutable (tag plus digest). The same digest is promoted `test` → `prod` through a reviewed PR
+  (`atlas-infra` ADR-0007, ADR-0010). On `main`, both container workflows publish `main-<sha>` to GHCR with provenance
+  and SBOM attestations and open a bump PR to `atlas-infra` `environments/test` through a GitHub App.
+- Stages (`atlas-infra` ADR-0010): **local** (developer machine, the only stage with demo data, seeded by the
+  backend), **test** and **prod** (one Azure setup). The frontend contains no demo data in any stage.
 - Database migrations must be backward compatible across a deployment window (expand/contract, §16.4). How they are
   executed is `atlas-infra` ADR-0008 (proposed).
 

@@ -7,14 +7,12 @@ import {
 } from '../../../core/data-access/data-error';
 import { ConnectionRepository, GoalRepository } from '../../../core/data-access/ports';
 import { readModel } from '../../../core/data-access/read-model';
-import { ATLAS_SAMPLE_DATA } from '../../../core/data-access/sample-data';
 import type { GoalId } from '../../../core/models/goal';
 import type { IkigaiAreaKey } from '../../../core/models/life-dimension';
 
 /** Connections read model (F2-9, Figma page 09): the backend's relationships plus Destination progress for labels. */
 @Injectable()
 export class ConnectionsStore {
-  readonly sample = inject(ATLAS_SAMPLE_DATA);
   private readonly connections = inject(ConnectionRepository);
   private readonly goals = inject(GoalRepository);
 

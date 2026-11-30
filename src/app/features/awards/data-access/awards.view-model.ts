@@ -196,7 +196,7 @@ function historyItem(item: AchievedWaypoint, locale: string): HistoryItemVm {
 }
 
 /** Maps the backend's rewards and achieved Waypoints to Milestone Awards; counts and statuses are the backend's. */
-export function toAwardsVm(input: AwardsInput, locale: string, sample: boolean): AwardsVm {
+export function toAwardsVm(input: AwardsInput, locale: string): AwardsVm {
   const { awards, dashboard } = input;
   const { summary } = awards;
   const planned = awards.rewards.filter((item) => item.status === 'PLANNED');
@@ -210,9 +210,7 @@ export function toAwardsVm(input: AwardsInput, locale: string, sample: boolean):
   const underway = dashboard.activeGoals.some((goal) => percentValue(goal.progress) > 0);
 
   return {
-    description: sample
-      ? `Sample plan · ${dayText(`${dashboard.today}T00:00:00Z`, locale) ?? dashboard.today}`
-      : 'Make room for meaningful moments.',
+    description: 'Make room for meaningful moments.',
     summary: {
       heading: `${summary.earned} Earned`,
       planned: summary.planned ? `${summary.planned} Planned · ${plannedTitles.join(', ')}` : null,

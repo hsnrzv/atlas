@@ -1,6 +1,6 @@
 import type { Dashboard, DashboardGoal } from '../../../core/models/dashboard';
 
-/** Small dashboard for feature specs. Feature code must not import the mock (eslint), so specs build their own. */
+/** Small dashboard for feature specs. Feature code must not import the in-memory fakes (eslint), so specs build their own. */
 export function testGoal(overrides: Partial<DashboardGoal> = {}): DashboardGoal {
   return {
     id: 'g1',

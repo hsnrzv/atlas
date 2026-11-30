@@ -1,0 +1,44 @@
+name: Local-stage backend
+description: >-
+  Starts atlas-microservices on the local stage (profile `local`), the only stage with demo data: Spring Boot's Docker
+  Compose support starts its PostgreSQL, and every new owner gets the demo Destination. The browser suites talk to it
+  through the `/api` proxy on http://127.0.0.1:8080, exactly as on a developer machine.
+
+inputs:
+  ref:
+    description: Branch, tag or SHA of hsnrzv/atlas-microservices to run.
+    required: false
+    default: main
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@v7
+      with:
+        repository: hsnrzv/atlas-microservices
+        ref: ${{ inputs.ref }}
+        path: .atlas-backend
+        persist-credentials: false
+
+    - uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: '25'
+        cache: maven
+        cache-dependency-path: .atlas-backend/pom.xml
+
+    - name: Start the backend (profile local)
+      shell: bash
+      working-directory: .atlas-backend
+      run: |
+        nohup ./mvnw -B -ntp -q spring-boot:run -Dspring-boot.run.profiles=local > "$RUNNER_TEMP/atlas-backend.log" 2>&1 &
+        for _ in $(seq 1 90); do
+          if curl -fsS http://127.0.0.1:8080/actuator/health/readiness > /dev/null 2>&1; then
+            echo "Backend is ready"
+            exit 0
+          fi
+          sleep 2
+        done
+        echo "::error::The backend did not become ready within 3 minutes"
+        tail -n 200 "$RUNNER_TEMP/atlas-backend.log"
+        exit 1

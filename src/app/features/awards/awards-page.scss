@@ -89,6 +89,9 @@ h3 {
   @include atlas.style(h3);
 
   a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--size-touch-target-min);
     color: inherit;
     text-decoration: none;
 

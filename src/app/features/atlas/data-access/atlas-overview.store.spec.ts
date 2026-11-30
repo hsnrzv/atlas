@@ -59,7 +59,6 @@ describe('AtlasOverviewStore', () => {
 
     expect(store.state()).toBe('ready');
     expect(store.overview()?.destination.title).toBe('Run a marathon');
-    expect(store.overview()?.sample).toBe(false);
     expect(store.refreshing()).toBe(false);
   });
 

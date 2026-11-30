@@ -79,7 +79,7 @@
             <h2 class="panel-title" id="atlas-next-focus">Next focus</h2>
             @if (vm.next; as next) {
               <p>{{ next.title }}</p>
-              <a [routerLink]="next.link">Explore next waypoint</a>
+              <a class="next-link" [routerLink]="next.link">Explore next waypoint</a>
             } @else {
               <p class="atlas-text-secondary">No Waypoint is available right now.</p>
             }

@@ -1,17 +1,19 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { expectNoAxeViolations, expectNoHorizontalOverflow } from './support/a11y';
+import { GOAL_TITLE, expect, removeSeededGoal, test, type SeededPlan } from './support/atlas';
 
-/** Gate 5: Destinations, Waypoints and Steps (Figma pages 06–08), flows B–D and every page in both themes. */
-const GOAL_ID = 'sample-goal-masters';
-const GOAL_TITLE = 'Complete an online Master’s degree in Computer Science / AI';
-const WAYPOINT = `/destinations/${GOAL_ID}/waypoints/sample-node-submit-application`;
-const STEP = `/destinations/${GOAL_ID}/steps/sample-node-draft-statement`;
+/**
+ * Gate 5: Destinations, Waypoints and Steps (Figma pages 06–08), flows B–D and every page in both themes, against
+ * the plan the local backend seeds for each test's owner.
+ */
+const APPLICATION = 'Submit application';
+const STATEMENT = 'Draft personal statement';
 
 const h1 = (page: Page) => page.getByRole('main').getByRole('heading', { level: 1 });
 
 test.describe('Destinations, Waypoints and Steps', () => {
-  test('flow C: from a Destination down to a Step and back', async ({ page }) => {
-    await page.goto('/destinations?mock=sample');
+  test('flow C: from a Destination down to a Step and back', async ({ page, plan }) => {
+    await page.goto('/destinations');
     const main = page.getByRole('main');
     await expect(h1(page)).toHaveText('Choose what matters');
 
@@ -19,16 +21,16 @@ test.describe('Destinations, Waypoints and Steps', () => {
     await expect(h1(page)).toHaveText(GOAL_TITLE);
     await expect(main.getByRole('progressbar', { name: 'Destination progress' })).toHaveAttribute(
       'aria-valuetext',
-      /^20% · /,
+      /^\d+(\.\d+)?% · /,
     );
 
     await main.getByRole('link', { name: 'Submit application' }).click();
-    await expect(page).toHaveURL(new RegExp(`${WAYPOINT}$`));
+    await expect(page).toHaveURL(new RegExp(`${plan.waypoint(APPLICATION)}$`));
     await expect(h1(page)).toHaveText('Submit application');
     await expect(page).toHaveTitle('Submit application · Waypoint · IKIGAI ATLAS');
 
     await main.getByRole('link', { name: 'Draft personal statement' }).click();
-    await expect(page).toHaveURL(new RegExp(`${STEP}$`));
+    await expect(page).toHaveURL(new RegExp(`${plan.step(STATEMENT)}$`));
     await expect(h1(page)).toHaveText('Draft personal statement');
 
     await main.getByRole('link', { name: 'Back to Steps' }).click();
@@ -39,14 +41,17 @@ test.describe('Destinations, Waypoints and Steps', () => {
     );
   });
 
-  test('flow B: create a Destination from the sample details', async ({ page }) => {
-    await page.goto('/destinations?mock=sample');
+  test('flow B: create a Destination', async ({ page }) => {
+    await page.goto('/destinations');
+    await expect(h1(page)).toHaveText('Choose what matters');
     await page.getByRole('button', { name: 'Add destination' }).first().click();
 
     const dialog = page.getByRole('dialog', { name: 'Create destination' });
-    await dialog.getByRole('button', { name: 'Use sample details' }).click();
-    const name = await dialog.getByRole('textbox', { name: 'Name' }).inputValue();
-    expect(name).not.toBe('');
+    await expect(dialog.getByRole('button', { name: /sample/i })).toHaveCount(0);
+    const name = 'Run a half marathon';
+    await dialog.getByRole('textbox', { name: 'Name' }).fill(name);
+    await dialog.getByRole('combobox', { name: 'Life Dimension' }).press('Enter');
+    await page.getByRole('option', { name: 'Health' }).click();
     await dialog.getByRole('button', { name: 'Create destination' }).click();
 
     await expect(dialog).toBeHidden();
@@ -54,8 +59,8 @@ test.describe('Destinations, Waypoints and Steps', () => {
     await expect(h1(page)).toHaveText(name);
   });
 
-  test('adds and edits a Step on its Waypoint', async ({ page }) => {
-    await page.goto(`${WAYPOINT}?mock=sample`);
+  test('adds and edits a Step on its Waypoint', async ({ page, plan }) => {
+    await page.goto(plan.waypoint(APPLICATION));
     const main = page.getByRole('main');
     await expect(h1(page)).toHaveText('Submit application');
 
@@ -74,8 +79,8 @@ test.describe('Destinations, Waypoints and Steps', () => {
     await expect(main.getByRole('link', { name: 'Book a proofreader early' })).toBeVisible();
   });
 
-  test('drills into a nested Waypoint and back', async ({ page }) => {
-    await page.goto(`${WAYPOINT}?mock=sample`);
+  test('drills into a nested Waypoint and back', async ({ page, plan }) => {
+    await page.goto(plan.waypoint(APPLICATION));
     const main = page.getByRole('main');
     await expect(h1(page)).toHaveText('Submit application');
 
@@ -92,19 +97,19 @@ test.describe('Destinations, Waypoints and Steps', () => {
     );
 
     await main.getByRole('link', { name: 'Back to Submit application' }).click();
-    await expect(page).toHaveURL(new RegExp(`${WAYPOINT}$`));
+    await expect(page).toHaveURL(new RegExp(`${plan.waypoint(APPLICATION)}$`));
     await expect(h1(page)).toHaveText('Submit application');
   });
 
-  test('flow D: mark a Step complete and see the derived progress', async ({ page }) => {
-    await page.goto(`${STEP}?mock=sample`);
+  test('flow D: mark a Step complete and see the derived progress', async ({ page, plan }) => {
+    await page.goto(plan.step(STATEMENT));
     const main = page.getByRole('main');
     await expect(h1(page)).toHaveText('Draft personal statement');
 
     await main.getByRole('button', { name: 'Mark complete' }).click();
     await expect(
       main.getByText(
-        'Draft personal statement marked complete. Submit application is now 60%. Destination progress is now 30%.',
+        /^Draft personal statement marked complete\. Submit application is now 60%\. Destination progress is now \d+(\.\d+)?%\.$/,
       ),
     ).toBeVisible();
     await expect(main.getByRole('button', { name: 'Reopen Step' })).toBeVisible();
@@ -119,8 +124,9 @@ test.describe('Destinations, Waypoints and Steps', () => {
 
   test('shows the new progress when returning to a Waypoint after completing a Step', async ({
     page,
+    plan,
   }) => {
-    await page.goto(`${WAYPOINT}?mock=sample`);
+    await page.goto(plan.waypoint(APPLICATION));
     const main = page.getByRole('main');
     await expect(h1(page)).toHaveText('Submit application');
     const progress = main.getByRole('progressbar', { name: 'Waypoint progress' });
@@ -139,10 +145,8 @@ test.describe('Destinations, Waypoints and Steps', () => {
     await expect(progress).toHaveAttribute('aria-valuetext', /^60% · /);
   });
 
-  test('explains why a Step is blocked', async ({ page }) => {
-    await page.goto(
-      `/destinations/${GOAL_ID}/steps/sample-node-submit-the-application?mock=sample`,
-    );
+  test('explains why a Step is blocked', async ({ page, plan }) => {
+    await page.goto(plan.step('Submit the application'));
     const main = page.getByRole('main');
     await expect(h1(page)).toHaveText('Submit the application');
     await expect(main.getByRole('button', { name: 'Mark complete' })).toHaveCount(0);
@@ -151,19 +155,23 @@ test.describe('Destinations, Waypoints and Steps', () => {
 });
 
 const PAGES = [
-  { path: '/destinations', heading: 'Choose what matters' },
-  { path: `/destinations/${GOAL_ID}`, heading: GOAL_TITLE },
-  { path: '/waypoints', heading: 'Move toward your goal' },
-  { path: WAYPOINT, heading: 'Submit application' },
-  { path: '/steps', heading: 'Take the next step' },
-  { path: STEP, heading: 'Draft personal statement' },
+  { name: '/destinations', path: () => '/destinations', heading: 'Choose what matters' },
+  { name: 'a Destination', path: (plan: SeededPlan) => plan.goalPath, heading: GOAL_TITLE },
+  { name: '/waypoints', path: () => '/waypoints', heading: 'Move toward your goal' },
+  {
+    name: 'a Waypoint',
+    path: (plan: SeededPlan) => plan.waypoint(APPLICATION),
+    heading: APPLICATION,
+  },
+  { name: '/steps', path: () => '/steps', heading: 'Take the next step' },
+  { name: 'a Step', path: (plan: SeededPlan) => plan.step(STATEMENT), heading: STATEMENT },
 ] as const;
 
 for (const theme of ['light', 'dark'] as const) {
-  for (const { path, heading } of PAGES) {
-    test(`${path} meets WCAG 2.2 AA without overflow (${theme})`, async ({ page }) => {
+  for (const { name, path, heading } of PAGES) {
+    test(`${name} meets WCAG 2.2 AA without overflow (${theme})`, async ({ page, plan }) => {
       await page.addInitScript((value) => localStorage.setItem('atlas.theme', value), theme);
-      await page.goto(`${path}?mock=sample`);
+      await page.goto(path(plan));
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       await expect(h1(page)).toHaveText(heading);
       await expectNoHorizontalOverflow(page);
@@ -173,8 +181,9 @@ for (const theme of ['light', 'dark'] as const) {
 }
 
 for (const path of ['/destinations', '/waypoints', '/steps']) {
-  test(`${path} empty state meets WCAG 2.2 AA`, async ({ page }) => {
-    await page.goto(`${path}?mock=empty`);
+  test(`${path} empty state meets WCAG 2.2 AA`, async ({ page, atlasApi, plan }) => {
+    await removeSeededGoal(atlasApi, plan);
+    await page.goto(path);
     await expect(page.getByRole('heading', { name: 'No Destinations yet' })).toBeVisible();
     await expectNoAxeViolations(page);
   });

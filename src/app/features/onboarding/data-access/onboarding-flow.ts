@@ -1,6 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { ATLAS_SAMPLE_PLAN_LOADER } from '../../../core/data-access/sample-plan-loader';
 import { MY_ATLAS } from '../../../core/layout/navigation';
 import type { OnboardingAreas } from '../../../core/models/onboarding';
 import { OnboardingStore } from '../../../core/onboarding/onboarding.store';
@@ -13,10 +12,6 @@ import { OnboardingStore } from '../../../core/onboarding/onboarding.store';
 export class OnboardingFlow {
   private readonly store = inject(OnboardingStore);
   private readonly router = inject(Router);
-  /** Dev-only "Explore sample plan"; `null` in production, where the action is not rendered. */
-  private readonly sampleLoader = inject(ATLAS_SAMPLE_PLAN_LOADER);
-
-  readonly canExploreSample = this.sampleLoader !== null;
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
 
@@ -28,13 +23,6 @@ export class OnboardingFlow {
   /** "Skip for now": completes onboarding without saving anything. */
   skip(): Promise<void> {
     return this.run(() => this.store.complete());
-  }
-
-  exploreSample(): Promise<void> {
-    return this.run(() => {
-      this.sampleLoader?.();
-      return this.store.complete();
-    });
   }
 
   private async run(action: () => Promise<string | null>): Promise<void> {

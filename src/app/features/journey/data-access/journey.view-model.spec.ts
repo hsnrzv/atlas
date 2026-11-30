@@ -75,10 +75,9 @@ const dashboard = {
 } as unknown as Dashboard;
 
 describe('journey view model', () => {
-  const vm = toJourneyVm({ range: 'all', dashboard, timeline: { items } }, null, 'en-US', true);
+  const vm = toJourneyVm({ range: 'all', dashboard, timeline: { items } }, null, 'en-US');
 
-  it('labels the sample with the backend date', () => {
-    expect(vm.description).toBe('Sample plan · November 12, 2026');
+  it('marks today with the backend date', () => {
     expect(vm.today.label).toBe('Today · Nov 12, 2026');
   });
 
@@ -106,7 +105,6 @@ describe('journey view model', () => {
       { range: 'all', dashboard, timeline: { items } },
       'FINANCE',
       'en-US',
-      false,
     );
 
     expect(finance.filteredOut).toBe(true);

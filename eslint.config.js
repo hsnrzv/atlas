@@ -6,14 +6,19 @@ const angular = require('angular-eslint');
 
 // Layer boundaries from docs/architecture/frontend.md §3. Later blocks replace the rule for the files they
 // match, so each block lists the complete set of restrictions for its layer.
-const mockImports = {
-  group: ['**/data-access/mock', '**/data-access/mock/**'],
-  message: 'The mock adapter is reached only through provideAtlasData() (frontend.md §6).',
-};
-// Relative paths from inside core/data-access, which the pattern above cannot see.
-const localMockImports = {
-  group: ['./mock', './mock/**', '../mock', '../mock/**'],
-  message: 'Production wiring and the HTTP adapters never reach the mock (F4-7, frontend.md §6.2).',
+// The in-memory fakes and FakeAtlasApi are spec-only test doubles (F4-7, frontend.md §6.2): every build talks to
+// the backend, so application code never imports them. The relative forms cover core/data-access itself.
+const testingImports = {
+  group: [
+    '**/data-access/testing',
+    '**/data-access/testing/**',
+    './testing',
+    './testing/**',
+    '../testing',
+    '../testing/**',
+  ],
+  message:
+    'Test doubles are spec-only; application code talks to the backend through provideAtlasData().',
 };
 const featureImports = {
   group: ['**/features/**'],
@@ -72,39 +77,27 @@ module.exports = defineConfig([
   },
   {
     files: ['src/app/**/*.ts'],
-    ignores: ['src/app/core/data-access/**'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: [mockImports] }],
+      'no-restricted-imports': ['error', { patterns: [testingImports] }],
     },
   },
   {
     files: ['src/app/core/**/*.ts'],
-    ignores: ['src/app/core/data-access/**'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: [mockImports, featureImports] }],
+      'no-restricted-imports': ['error', { patterns: [testingImports, featureImports] }],
     },
   },
   {
-    files: ['src/app/core/data-access/**/*.ts'],
+    // Specs and the spec-only helpers may use the test doubles; the layer boundaries still apply to them.
+    files: ['src/app/**/*.spec.ts', 'src/app/**/testing/**/*.ts'],
+    rules: {
+      'no-restricted-imports': 'off',
+    },
+  },
+  {
+    files: ['src/app/core/**/*.spec.ts', 'src/app/core/**/testing/**/*.ts'],
     rules: {
       'no-restricted-imports': ['error', { patterns: [featureImports] }],
-    },
-  },
-  {
-    // Production wiring and the HTTP adapters never reach the mock (F4-7); only data-source.development.ts,
-    // the mock itself and specs/testing helpers may.
-    files: [
-      'src/app/core/data-access/*.ts',
-      'src/app/core/data-access/http/**/*.ts',
-      'src/app/core/data-access/auth/**/*.ts',
-      'src/app/core/data-access/ports/**/*.ts',
-    ],
-    ignores: ['src/app/core/data-access/data-source.development.ts', '**/*.spec.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        { patterns: [localMockImports, mockImports, featureImports] },
-      ],
     },
   },
   {

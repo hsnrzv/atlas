@@ -17,7 +17,6 @@ function setup(auth: boolean) {
       {
         provide: ATLAS_ENVIRONMENT,
         useValue: {
-          dataSource: 'http',
           devTools: false,
           companionArt: false,
           auth,

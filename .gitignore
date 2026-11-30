@@ -49,3 +49,6 @@ Thumbs.db
 /playwright-report
 /test-results
 /blob-report
+
+# Backend checked out by .github/actions/local-backend in CI
+/.atlas-backend

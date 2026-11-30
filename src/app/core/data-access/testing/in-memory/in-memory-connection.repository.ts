@@ -1,16 +1,15 @@
 import { inject, Injectable } from '@angular/core';
 import type { Observable } from 'rxjs';
-import type { GoalConnection } from '../../models/connection';
-import { ConnectionRepository } from '../ports/connection.repository';
-import { mockRead } from './mock-io';
-import { MockPlanState } from './mock-plan-state';
-import { MockResponder } from './mock-responder';
-import { SAMPLE_GOAL_ID } from './sample-plan';
-import { ATLAS_MOCK_SENTINEL } from './sentinel';
+import type { GoalConnection } from '../../../models/connection';
+import { ConnectionRepository } from '../../ports/connection.repository';
+import { fakeRead } from './in-memory-io';
+import { InMemoryPlanState } from './in-memory-plan-state';
+import { FakeResponder } from './fake-responder';
+import { SAMPLE_GOAL_ID } from './fixture-plan';
 
 /**
  * The sample's illustrative, unverified Finance impact (Figma page 09 Selected relationship). No amount and no
- * period: the frontend never invents money (frontend.md §6.4). Deleted with the mock (F4-7).
+ * period: the frontend never invents money (frontend.md §6.4). Spec-only.
  */
 export const SAMPLE_FINANCE_IMPACT = {
   title: 'Potential financial effect',
@@ -25,17 +24,16 @@ export const SAMPLE_FINANCE_IMPACT = {
 } as const;
 
 /**
- * Dev-only Connections adapter (F2-9, FQ-15): one association per Destination with its primary and secondary
+ * Spec-only Connections adapter (F2-9, FQ-15): one association per Destination with its primary and secondary
  * dimensions, plus the sample's possible Finance impact. Never referenced by production builds.
  */
 @Injectable({ providedIn: 'root' })
-export class MockConnectionRepository extends ConnectionRepository {
-  readonly source = ATLAS_MOCK_SENTINEL;
-  private readonly responder = inject(MockResponder);
-  private readonly state = inject(MockPlanState);
+export class InMemoryConnectionRepository extends ConnectionRepository {
+  private readonly responder = inject(FakeResponder);
+  private readonly state = inject(InMemoryPlanState);
 
   connections(): Observable<readonly GoalConnection[]> {
-    return mockRead(this.responder, 'connections', () =>
+    return fakeRead(this.responder, 'connections', () =>
       this.state.goals
         .filter((goal) => goal.status !== 'ARCHIVED')
         .flatMap((goal): GoalConnection[] => {

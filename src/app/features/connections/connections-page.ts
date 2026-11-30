@@ -116,11 +116,6 @@ export class ConnectionsPage {
       ? `Select a Life Dimension to connect ${selectedLabel(vm!, node.id)}. Press Escape to cancel.`
       : '';
   });
-  protected readonly description = computed(() =>
-    this.store.sample
-      ? 'Sample plan · changes stay in this browser session.'
-      : 'See how your destination relates to life dimensions.',
-  );
   protected readonly canZoomIn = computed(() => this.zoom() < ZOOM_LEVELS.at(-1)!);
   protected readonly canZoomOut = computed(() => this.zoom() > ZOOM_LEVELS[0]);
   protected readonly zoomText = computed(() => `${Math.round(this.zoom() * 100)}%`);

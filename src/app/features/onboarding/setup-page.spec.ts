@@ -1,6 +1,5 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { ATLAS_SAMPLE_PLAN_LOADER } from '../../core/data-access/sample-plan-loader';
 import { OnboardingStore } from '../../core/onboarding/onboarding.store';
 import { OnboardingFlow } from './data-access/onboarding-flow';
 import { SetupPage } from './setup-page';
@@ -18,12 +17,7 @@ describe('SetupPage', () => {
 
   function render() {
     TestBed.configureTestingModule({
-      providers: [
-        provideRouter([]),
-        OnboardingFlow,
-        { provide: OnboardingStore, useValue: store },
-        { provide: ATLAS_SAMPLE_PLAN_LOADER, useValue: null },
-      ],
+      providers: [provideRouter([]), OnboardingFlow, { provide: OnboardingStore, useValue: store }],
     });
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     const fixture = TestBed.createComponent(SetupPage);

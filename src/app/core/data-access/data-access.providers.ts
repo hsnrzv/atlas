@@ -9,7 +9,7 @@ import { dataSourceProviders } from './data-source';
 import { provideAtlasHttp } from './http/provide-atlas-http';
 
 /**
- * Registers the HTTP client and the repository ports with the adapter of this build (frontend.md §6.2), and starts
+ * Registers the HTTP client and the repository ports with the HTTP adapters (frontend.md §6.2), and starts
  * the session bootstrap (F4-5) without holding up the first render.
  */
 export function provideAtlasData(): EnvironmentProviders {

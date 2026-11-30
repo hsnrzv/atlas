@@ -1,48 +1,38 @@
-import { DOCUMENT } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
-import { AtlasDataError } from '../data-error';
-import { MockDashboardRepository } from './mock-dashboard.repository';
-import { MockGoalRepository } from './mock-goal.repository';
-import { MOCK_LATENCY_MS, readMockMode } from './mock-responder';
+import { AtlasDataError } from '../../data-error';
+import { InMemoryDashboardRepository } from './in-memory-dashboard.repository';
+import { InMemoryGoalRepository } from './in-memory-goal.repository';
+import { FAKE_LATENCY_MS, FAKE_MODE, type FakeMode } from './fake-responder';
 import {
   SAMPLE_GOAL_DRAFT,
   SAMPLE_GOAL_ID,
   SAMPLE_GOAL_TITLE,
   SAMPLE_NODE_IDS as N,
   SAMPLE_NODES,
-} from './sample-plan';
-import { ATLAS_MOCK_SENTINEL } from './sentinel';
+} from './fixture-plan';
 
-function setup(search = '') {
+function setup(mode: FakeMode = 'sample') {
   TestBed.configureTestingModule({
-    providers: [{ provide: DOCUMENT, useValue: { location: { search } } }],
+    providers: [{ provide: FAKE_MODE, useValue: mode }],
   });
   return {
-    dashboard: TestBed.inject(MockDashboardRepository),
-    goals: TestBed.inject(MockGoalRepository),
+    dashboard: TestBed.inject(InMemoryDashboardRepository),
+    goals: TestBed.inject(InMemoryGoalRepository),
   };
 }
 
-describe('mock repositories (dev only)', () => {
+describe('in-memory repositories (spec-only fakes)', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
   async function settle<T>(promise: Promise<T>): Promise<T> {
-    await vi.advanceTimersByTimeAsync(MOCK_LATENCY_MS);
+    await vi.advanceTimersByTimeAsync(FAKE_LATENCY_MS);
     return promise;
   }
 
-  it('reads the ?mock= flag and falls back to the sample', () => {
-    expect(readMockMode('?mock=empty')).toBe('empty');
-    expect(readMockMode('?mock=refresh-error')).toBe('refresh-error');
-    expect(readMockMode('?mock=nonsense')).toBe('sample');
-    expect(readMockMode('')).toBe('sample');
-  });
-
   it('serves exactly the one §10.5 sample with fixture progress', async () => {
     const { dashboard, goals } = setup();
-    expect(dashboard.source).toBe(ATLAS_MOCK_SENTINEL);
 
     const value = await settle(firstValueFrom(dashboard.dashboard()));
     expect(value.activeGoals).toHaveLength(1);
@@ -74,17 +64,17 @@ describe('mock repositories (dev only)', () => {
   });
 
   it('answers empty and error modes', async () => {
-    const empty = setup('?mock=empty');
+    const empty = setup('empty');
     expect((await settle(firstValueFrom(empty.dashboard.dashboard()))).activeGoals).toEqual([]);
 
     TestBed.resetTestingModule();
-    const failing = setup('?mock=error');
+    const failing = setup('error');
     const result = firstValueFrom(failing.dashboard.dashboard()).catch((error: unknown) => error);
     expect(await settle(result)).toBeInstanceOf(AtlasDataError);
   });
 
   it('fails only the refresh in refresh-error mode', async () => {
-    const { dashboard } = setup('?mock=refresh-error');
+    const { dashboard } = setup('refresh-error');
     expect((await settle(firstValueFrom(dashboard.dashboard()))).activeGoals).toHaveLength(1);
     const second = firstValueFrom(dashboard.dashboard()).catch((error: unknown) => error);
     expect(await settle(second)).toBeInstanceOf(AtlasDataError);
@@ -266,7 +256,7 @@ describe('mock repositories (dev only)', () => {
   });
 
   it('never changes the session in error mode', async () => {
-    const { goals } = setup('?mock=error');
+    const { goals } = setup('error');
     expect(await reason(firstValueFrom(goals.create(SAMPLE_GOAL_DRAFT)))).toBe('network');
   });
 });
