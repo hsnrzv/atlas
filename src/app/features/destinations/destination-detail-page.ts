@@ -127,7 +127,6 @@ export class DestinationDetailPage {
     const saved = await openGoalForm(this.dialog, {
       mode: 'edit',
       initial: toDraft(goal),
-      sample: null,
       save: async (draft) => failureOf(await this.store.updateGoal(draft, goal.version)),
     });
     if (saved) {

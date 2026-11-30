@@ -1,13 +1,15 @@
 // Serves a built app with an SPA fallback and gzip, like the production nginx image, for the performance budget
-// tests (playwright.performance.config.ts). Development tool only; never deployed.
+// tests (playwright.performance.config.ts). `/api/**` is proxied to ATLAS_API_URL (default http://127.0.0.1:8080),
+// the backend on the local stage, as nginx and the dev-server proxy do. Development tool only; never deployed.
 //   node scripts/serve-static.mjs <dir> <port>
 import { createReadStream, statSync } from 'node:fs';
-import { createServer } from 'node:http';
+import { createServer, request as forward } from 'node:http';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { createGzip } from 'node:zlib';
 
-const root = resolve(process.argv[2] ?? 'dist/atlas-performance/browser');
+const root = resolve(process.argv[2] ?? 'dist/atlas-frontend/browser');
 const port = Number(process.argv[3] ?? 4300);
+const api = new URL(process.env.ATLAS_API_URL ?? 'http://127.0.0.1:8080');
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -38,7 +40,32 @@ function fileFor(url) {
   return join(root, 'index.html');
 }
 
+function proxy(request, response) {
+  const upstream = forward(
+    {
+      hostname: api.hostname,
+      port: api.port,
+      path: request.url,
+      method: request.method,
+      headers: { ...request.headers, host: api.host },
+    },
+    (answer) => {
+      response.writeHead(answer.statusCode ?? 502, answer.headers);
+      answer.pipe(response);
+    },
+  );
+  upstream.on('error', () => {
+    response.writeHead(502, { 'Content-Type': 'text/plain; charset=utf-8' });
+    response.end(`The backend at ${api.origin} is not reachable.`);
+  });
+  request.pipe(upstream);
+}
+
 createServer((request, response) => {
+  if ((request.url ?? '').startsWith('/api/')) {
+    proxy(request, response);
+    return;
+  }
   const file = fileFor(request.url ?? '/');
   const extension = extname(file);
   const hashed = /-[A-Z0-9]{8}\.(?:js|css)$/.test(file);

@@ -5,7 +5,6 @@ import { LIFE_DIMENSIONS, type LifeDimension } from '../../../shared/design-syst
 import type { LifeDimensionKey } from '../../../shared/design-system/tokens.generated';
 import type { AtlasStatusKey } from '../../../shared/design-system/statuses';
 import { excludedText, plannedDateText, rewardText } from '../../../shared/utils/plan-format';
-import { formatPlannedDate } from '../../../shared/utils/planned-date-format';
 import { formatPercent, percentValue, progressDetail } from '../../../shared/utils/progress-format';
 import { DIMENSION_COPY } from './dimension-copy';
 
@@ -31,29 +30,12 @@ export interface DimensionCardVm {
 }
 
 export interface DimensionsVm {
-  /** "Sample plan · date · 1 active Destination" in sample mode. */
-  readonly meta: string | null;
   readonly cards: readonly DimensionCardVm[];
   readonly summary: string;
 }
 
-function sampleLine(dashboard: Dashboard, locale: string, extra: readonly string[]): string {
-  const today = formatPlannedDate({ date: dashboard.today, precision: 'DAY' }, locale, 'long');
-  const active = dashboard.activeGoals.length;
-  return [
-    'Sample plan',
-    today?.text ?? dashboard.today,
-    `${active} active ${plural(active, 'Destination', 'Destinations')}`,
-    ...extra,
-  ].join(' · ');
-}
-
 /** The seven dimension cards in canonical order, with the backend's counts and progress. */
-export function toDimensionsVm(
-  dashboard: Dashboard,
-  locale: string,
-  sample: boolean,
-): DimensionsVm {
+export function toDimensionsVm(dashboard: Dashboard, locale: string): DimensionsVm {
   const cards = LIFE_DIMENSIONS.map((dimension): DimensionCardVm => {
     const entry = dashboard.lifeBalance.find((item) => item.areaKey === dimension.apiKey);
     const count = entry?.activeGoals ?? 0;
@@ -91,7 +73,6 @@ export function toDimensionsVm(
         ? 'Other dimensions have no Destinations yet.'
         : null;
   return {
-    meta: sample ? sampleLine(dashboard, locale, []) : null,
     cards,
     summary: [...lines, rest, 'Add an intention only when it feels meaningful.']
       .filter(Boolean)
@@ -115,7 +96,6 @@ export interface DimensionGoalVm {
 export interface DimensionDetailVm {
   readonly dimension: LifeDimension;
   readonly description: string;
-  readonly meta: string | null;
   readonly prompt: string;
   readonly intention: { readonly path: string; readonly query: Record<string, string> };
   readonly goals: readonly DimensionGoalVm[];
@@ -159,13 +139,11 @@ export function toDimensionDetailVm(
   key: string,
   dashboard: Dashboard,
   locale: string,
-  sample: boolean,
 ): DimensionDetailVm | null {
   const dimension = LIFE_DIMENSIONS.find((item) => item.key === key);
   if (!dimension) {
     return null;
   }
-  const entry = dashboard.lifeBalance.find((item) => item.areaKey === dimension.apiKey);
   const goals = dashboard.activeGoals.filter((goal) => goal.primaryAreaKey === dimension.apiKey);
   const first = goals[0];
   const next = first?.nextNode;
@@ -174,13 +152,6 @@ export function toDimensionDetailVm(
   return {
     dimension,
     description: DIMENSION_COPY[dimension.key].description,
-    meta: sample
-      ? sampleLine(
-          dashboard,
-          locale,
-          entry?.progress ? [formatPercent(entry.progress, locale)] : [],
-        )
-      : null,
     prompt: `${DIMENSION_COPY[dimension.key].prompt} You can add a personal intention when you are ready.`,
     intention: intentionLink(dimension),
     goals: goals.map((goal) => goalVm(goal, locale)),

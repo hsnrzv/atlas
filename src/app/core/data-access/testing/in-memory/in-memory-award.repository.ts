@@ -1,33 +1,31 @@
 import { inject, Injectable } from '@angular/core';
 import type { Observable } from 'rxjs';
-import type { AchievedWaypoint, AwardItem, Awards } from '../../models/awards';
-import type { RewardStatus } from '../../models/goal';
-import { AtlasDataError } from '../data-error';
-import { AwardRepository } from '../ports/award.repository';
-import { mockRead, mockWrite } from './mock-io';
-import { MockPlanState } from './mock-plan-state';
-import { MockResponder } from './mock-responder';
-import { ATLAS_MOCK_SENTINEL } from './sentinel';
+import type { AchievedWaypoint, AwardItem, Awards } from '../../../models/awards';
+import type { RewardStatus } from '../../../models/goal';
+import { AtlasDataError } from '../../data-error';
+import { AwardRepository } from '../../ports/award.repository';
+import { fakeRead, fakeWrite } from './in-memory-io';
+import { InMemoryPlanState } from './in-memory-plan-state';
+import { FakeResponder } from './fake-responder';
 
 /**
- * Dev-only Milestone Awards adapter (F2-9, FQ-16): the rewards set on the session's Destinations and Waypoints and
- * the Waypoints whose status the backend reports as completed. Counts come from the stored statuses; the mock does
+ * Spec-only Milestone Awards adapter (F2-9, FQ-16): the rewards set on the session's Destinations and Waypoints and
+ * the Waypoints whose status the backend reports as completed. Counts come from the stored statuses; the fake does
  * not earn rewards on its own (that rule belongs to the backend). Never referenced by production builds.
  */
 @Injectable({ providedIn: 'root' })
-export class MockAwardRepository extends AwardRepository {
-  readonly source = ATLAS_MOCK_SENTINEL;
-  private readonly responder = inject(MockResponder);
-  private readonly state = inject(MockPlanState);
+export class InMemoryAwardRepository extends AwardRepository {
+  private readonly responder = inject(FakeResponder);
+  private readonly state = inject(InMemoryPlanState);
   /** `redeemedAt` of rewards redeemed in this session, by `goalId:nodeId`. */
   private readonly redeemed = new Map<string, string>();
 
   awards(): Observable<Awards> {
-    return mockRead(this.responder, 'awards', () => this.read());
+    return fakeRead(this.responder, 'awards', () => this.read());
   }
 
   redeem(reward: AwardItem): Observable<AwardItem> {
-    return mockWrite(this.responder, this.state, () => {
+    return fakeWrite(this.responder, this.state, () => {
       const current = this.read().rewards.find(
         (item) => item.goalId === reward.goalId && item.nodeId === reward.nodeId,
       );

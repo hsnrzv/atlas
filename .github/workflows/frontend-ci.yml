@@ -115,7 +115,7 @@ jobs:
       - name: Production build (type-check + budgets)
         run: npm run build
 
-      - name: Bundle guard (no mock data in the production bundle)
+      - name: Bundle guard (no demo data in the production bundle)
         run: npm run bundle:check
 
       - uses: actions/upload-artifact@v7
@@ -135,7 +135,8 @@ jobs:
 
   # The suite is CPU-bound (axe, four browser projects), so it runs as parallel jobs, each on its own runner and with
   # only its own browser. WebKit is the slowest engine on Linux and gets two shards. `e2e-result` reports the
-  # required check "Playwright smoke + axe" for all of them.
+  # required check "Playwright smoke + axe" for all of them. The frontend has no demo data: the browser jobs (e2e,
+  # performance, visual) run against the backend on the local stage, which seeds it (`.github/actions/local-backend`).
   e2e:
     name: Playwright (${{ matrix.name }})
     needs: changes
@@ -175,6 +176,8 @@ jobs:
 
       - name: Install Playwright browser
         run: npx playwright install --with-deps ${{ matrix.browser }}
+
+      - uses: ./.github/actions/local-backend
 
       - name: Playwright
         run: npm run e2e -- ${{ matrix.args }}
@@ -222,11 +225,10 @@ jobs:
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: Optimised build with the mock adapter, then measure LCP, TBT and CLS
-        run: npm run e2e:performance
+      - uses: ./.github/actions/local-backend
 
-      - name: The bundle guard detects the mock (self-test on the mock build)
-        run: node scripts/check-bundle-no-mock.mjs dist/atlas-performance/browser --expect-mock
+      - name: Production build against the local-stage backend, then measure LCP, TBT and CLS
+        run: npm run e2e:performance
 
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
@@ -250,6 +252,8 @@ jobs:
           cache: npm
 
       - run: npm ci --no-audit --no-fund
+
+      - uses: ./.github/actions/local-backend
 
       - name: Start the Linux Playwright browser server
         run: npm run e2e:visual:start

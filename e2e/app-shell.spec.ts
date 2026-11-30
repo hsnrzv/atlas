@@ -1,5 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { expectNoAxeViolations, expectNoHorizontalOverflow } from './support/a11y';
+import { expect, test } from './support/atlas';
 import { pressTab } from './support/keyboard';
 
 /** Gate 3: the shell at the three Figma frame widths (page 04) in both themes. */

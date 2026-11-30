@@ -39,6 +39,12 @@
   @include atlas.style(h4);
 }
 
+.next-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--size-touch-target-min);
+}
+
 .dates {
   @include atlas.stack(var(--space-1));
 

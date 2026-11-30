@@ -5,9 +5,7 @@ import { InjectionToken } from '@angular/core';
  * environment runs the same production image (PLAN-FRONTEND D4), so nothing here is environment-specific.
  */
 export interface AtlasEnvironment {
-  /** Repository adapter selected by `provideAtlasData()` (F2-2). The mock adapter never ships in production. */
-  readonly dataSource: 'mock' | 'http';
-  /** Dev-only tooling such as the `/_design` route and the sample-data actions. */
+  /** Dev-only tooling such as the `/_design` route. */
   readonly devTools: boolean;
   /**
    * Real companion art (Figma raster candidates in `public/companion/`) instead of the Atlas symbol. On for the

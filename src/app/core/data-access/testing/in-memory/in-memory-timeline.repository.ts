@@ -1,30 +1,28 @@
 import { inject, Injectable } from '@angular/core';
 import type { Observable } from 'rxjs';
-import type { Timeline, TimelineItem, TimelineQuery } from '../../models/timeline';
-import { TimelineRepository } from '../ports/timeline.repository';
-import { mockRead } from './mock-io';
-import { MockPlanState } from './mock-plan-state';
-import { MockResponder } from './mock-responder';
-import { ATLAS_MOCK_SENTINEL } from './sentinel';
+import type { Timeline, TimelineItem, TimelineQuery } from '../../../models/timeline';
+import { TimelineRepository } from '../../ports/timeline.repository';
+import { fakeRead } from './in-memory-io';
+import { InMemoryPlanState } from './in-memory-plan-state';
+import { FakeResponder } from './fake-responder';
 
 const inRange = (item: TimelineItem, query: TimelineQuery): boolean =>
   !item.date ||
   ((!query.from || item.date.date >= query.from) && (!query.to || item.date.date <= query.to));
 
 /**
- * Dev-only Journey adapter (F2-8) over the session plan, shaped like `GET /api/v1/timeline` (API-CONTRACT §9.7)
- * with the FQ-14 proposal: undated items are included. The mock filters and orders like the backend would; the
+ * Spec-only Journey adapter (F2-8) over the session plan, shaped like `GET /api/v1/timeline` (API-CONTRACT §9.7)
+ * with the FQ-14 proposal: undated items are included. The fake filters and orders like the backend would; the
  * frontend never does. Never referenced by production builds.
  */
 @Injectable({ providedIn: 'root' })
-export class MockTimelineRepository extends TimelineRepository {
-  readonly source = ATLAS_MOCK_SENTINEL;
-  private readonly responder = inject(MockResponder);
-  private readonly state = inject(MockPlanState);
+export class InMemoryTimelineRepository extends TimelineRepository {
+  private readonly responder = inject(FakeResponder);
+  private readonly state = inject(InMemoryPlanState);
 
   timeline(query: TimelineQuery = {}): Observable<Timeline> {
     const key = `timeline:${query.from ?? ''}:${query.to ?? ''}:${query.goalId ?? ''}:${query.nodeType ?? ''}`;
-    return mockRead(this.responder, key, () => ({ items: this.items(query) }));
+    return fakeRead(this.responder, key, () => ({ items: this.items(query) }));
   }
 
   private items(query: TimelineQuery): TimelineItem[] {

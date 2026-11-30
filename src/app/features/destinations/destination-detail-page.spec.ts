@@ -4,10 +4,10 @@ import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { GoalPlanStore } from '../../core/data-access/goal-plan.store';
 import {
-  MOCK_LATENCY_MS,
+  FAKE_LATENCY_MS,
   providePlanTesting,
   SAMPLE_GOAL_ID,
-  type MockMode,
+  type FakeMode,
 } from '../../core/data-access/testing/plan-testing';
 import { PlanEditor } from '../../core/plan/plan-editor';
 import { AtlasToast } from '../../shared/ui/toast/atlas-toast';
@@ -23,12 +23,12 @@ describe('DestinationDetailPage', () => {
   async function settle(fixture: { detectChanges(): void }) {
     for (let i = 0; i < 4; i++) {
       TestBed.tick();
-      await vi.advanceTimersByTimeAsync(MOCK_LATENCY_MS);
+      await vi.advanceTimersByTimeAsync(FAKE_LATENCY_MS);
     }
     fixture.detectChanges();
   }
 
-  async function render(goalId = SAMPLE_GOAL_ID, mode: MockMode = 'sample') {
+  async function render(goalId = SAMPLE_GOAL_ID, mode: FakeMode = 'sample') {
     const dialog = { open: vi.fn(() => ({ afterClosed: () => of(true) })) };
     TestBed.configureTestingModule({
       providers: [

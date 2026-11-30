@@ -29,9 +29,6 @@
       </atlas-page-header>
       <div class="intro">
         <atlas-dimension-badge [dimension]="vm.dimension.key" />
-        @if (vm.meta; as meta) {
-          <p class="meta">{{ meta }}</p>
-        }
       </div>
 
       <div class="layout">
@@ -45,7 +42,7 @@
                 <atlas-dimension-badge [dimension]="vm.dimension.key" />
                 <atlas-status-badge [status]="goal.status" />
               </div>
-              <p class="eyebrow">Destination{{ store.sample ? ' · Sample plan' : '' }}</p>
+              <p class="eyebrow">Destination</p>
               <h2 class="goal-title" [id]="'atlas-dimension-goal-' + goal.id">{{ goal.title }}</h2>
               <atlas-progress
                 label="Destination progress"

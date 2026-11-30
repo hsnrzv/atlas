@@ -2,16 +2,16 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { GoalPlanStore } from './goal-plan.store';
-import { MockGoalRepository } from './mock/mock-goal.repository';
-import { MOCK_LATENCY_MS, type MockMode } from './mock/mock-responder';
-import { SAMPLE_GOAL_ID, SAMPLE_NODE_IDS as N } from './mock/sample-plan';
+import { InMemoryGoalRepository } from './testing/in-memory/in-memory-goal.repository';
+import { FAKE_LATENCY_MS, type FakeMode } from './testing/in-memory/fake-responder';
+import { SAMPLE_GOAL_ID, SAMPLE_NODE_IDS as N } from './testing/in-memory/fixture-plan';
 import { providePlanTesting, TEST_ADAPTERS } from './testing/plan-testing';
 
 describe.each(TEST_ADAPTERS)('GoalPlanStore (%s adapter)', (adapter) => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  function setup(mode: MockMode = 'sample') {
+  function setup(mode: FakeMode = 'sample') {
     TestBed.configureTestingModule({
       providers: [providePlanTesting(mode, adapter), GoalPlanStore],
     });
@@ -20,13 +20,13 @@ describe.each(TEST_ADAPTERS)('GoalPlanStore (%s adapter)', (adapter) => {
 
   async function flush(): Promise<void> {
     TestBed.tick();
-    await vi.advanceTimersByTimeAsync(MOCK_LATENCY_MS);
+    await vi.advanceTimersByTimeAsync(FAKE_LATENCY_MS);
     TestBed.tick();
   }
 
   async function settle<T>(promise: Promise<T>): Promise<T> {
     for (let i = 0; i < 6; i++) {
-      await vi.advanceTimersByTimeAsync(MOCK_LATENCY_MS);
+      await vi.advanceTimersByTimeAsync(FAKE_LATENCY_MS);
     }
     TestBed.tick();
     return promise;
@@ -54,8 +54,8 @@ describe.each(TEST_ADAPTERS)('GoalPlanStore (%s adapter)', (adapter) => {
   it('refreshes on a later visit and keeps the shown plan meanwhile', async () => {
     const store = await ready();
     store.enter();
-    const get = vi.spyOn(TestBed.inject(MockGoalRepository), 'get');
-    const tree = vi.spyOn(TestBed.inject(MockGoalRepository), 'tree');
+    const get = vi.spyOn(TestBed.inject(InMemoryGoalRepository), 'get');
+    const tree = vi.spyOn(TestBed.inject(InMemoryGoalRepository), 'tree');
     store.enter();
     TestBed.tick();
     expect(store.state()).toBe('ready');
@@ -106,7 +106,7 @@ describe.each(TEST_ADAPTERS)('GoalPlanStore (%s adapter)', (adapter) => {
   it('reloads after a version conflict, then saves when the user tries again (F4-3)', async () => {
     const store = await ready();
     const stale = store.nodes().find((node) => node.id === N.draftStatement)!;
-    const elsewhere = TestBed.inject(MockGoalRepository).updateNode(
+    const elsewhere = TestBed.inject(InMemoryGoalRepository).updateNode(
       stale.goalId,
       stale.id,
       stale.version,

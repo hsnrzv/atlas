@@ -2,7 +2,6 @@ import { Injectable, inject, signal } from '@angular/core';
 import { map, switchMap } from 'rxjs';
 import { DashboardRepository, TimelineRepository } from '../../../core/data-access/ports';
 import { readModel } from '../../../core/data-access/read-model';
-import { ATLAS_SAMPLE_DATA } from '../../../core/data-access/sample-data';
 import {
   rangeQuery,
   type JourneyRange,
@@ -14,7 +13,6 @@ import {
  */
 @Injectable()
 export class JourneyStore {
-  readonly sample = inject(ATLAS_SAMPLE_DATA);
   readonly range = signal<JourneyRange>('all');
   private readonly dashboard = inject(DashboardRepository);
   private readonly timeline = inject(TimelineRepository);

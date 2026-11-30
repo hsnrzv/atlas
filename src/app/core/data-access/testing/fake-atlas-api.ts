@@ -15,13 +15,13 @@ import type { OnboardingStepRequest } from '../http/api-types';
 import { API_BASE_URL } from '../http/api-config';
 import type { ProblemDetails } from '../http/problem-details';
 import { AtlasDataError } from '../data-error';
-import { MockAwardRepository } from '../mock/mock-award.repository';
-import { MockConnectionRepository } from '../mock/mock-connection.repository';
-import { MockDashboardRepository } from '../mock/mock-dashboard.repository';
-import { MockGoalRepository } from '../mock/mock-goal.repository';
-import { MockOnboardingRepository } from '../mock/mock-onboarding.repository';
-import { MockPlanState } from '../mock/mock-plan-state';
-import { MockTimelineRepository } from '../mock/mock-timeline.repository';
+import { InMemoryAwardRepository } from './in-memory/in-memory-award.repository';
+import { InMemoryConnectionRepository } from './in-memory/in-memory-connection.repository';
+import { InMemoryDashboardRepository } from './in-memory/in-memory-dashboard.repository';
+import { InMemoryGoalRepository } from './in-memory/in-memory-goal.repository';
+import { InMemoryOnboardingRepository } from './in-memory/in-memory-onboarding.repository';
+import { InMemoryPlanState } from './in-memory/in-memory-plan-state';
+import { InMemoryTimelineRepository } from './in-memory/in-memory-timeline.repository';
 
 type Reply = Observable<{ status: number; body: unknown }>;
 
@@ -60,7 +60,7 @@ function problem(
   return new HttpErrorResponse({ status, error: body, statusText: code });
 }
 
-/** The status and Problem Details the backend would answer an `AtlasDataError` of the mock engine with. */
+/** The status and Problem Details the backend would answer an `AtlasDataError` of the in-memory engine with. */
 function toProblem(error: unknown): HttpErrorResponse {
   if (!(error instanceof AtlasDataError)) {
     return problem(500, 'INTERNAL_ERROR', String(error));
@@ -132,20 +132,20 @@ const ok = (body: unknown, status = 200): Reply => of({ status, body });
 /**
  * Spec-only stand-in for the Atlas backend (gate 8): an `HttpBackend` that answers `/api/v1/…` the way
  * API-CONTRACT describes — paginated collections, `If-Match` (`428`/`412`), unknown request properties (`400`),
- * `Idempotency-Key` replay and Problem Details — using the in-memory mock as its engine. Store specs run once
- * against the mock adapters and once against the HTTP adapters talking to this backend, so both adapters must
+ * `Idempotency-Key` replay and Problem Details — using the in-memory fakes as its engine. Store specs run once
+ * against the in-memory adapters and once against the HTTP adapters talking to this backend, so both adapters must
  * satisfy the same tests. Application code never imports this file.
  */
 @Injectable()
 export class FakeAtlasApi extends HttpBackend {
   private readonly base = inject(API_BASE_URL);
-  private readonly state = inject(MockPlanState);
-  private readonly goals = inject(MockGoalRepository);
-  private readonly dashboard = inject(MockDashboardRepository);
-  private readonly timeline = inject(MockTimelineRepository);
-  private readonly connections = inject(MockConnectionRepository);
-  private readonly awards = inject(MockAwardRepository);
-  private readonly onboarding = inject(MockOnboardingRepository);
+  private readonly state = inject(InMemoryPlanState);
+  private readonly goals = inject(InMemoryGoalRepository);
+  private readonly dashboard = inject(InMemoryDashboardRepository);
+  private readonly timeline = inject(InMemoryTimelineRepository);
+  private readonly connections = inject(InMemoryConnectionRepository);
+  private readonly awards = inject(InMemoryAwardRepository);
+  private readonly onboarding = inject(InMemoryOnboardingRepository);
   private readonly replays = new Map<string, unknown>();
   /** Every request in order, for specs that check what reached the wire. */
   readonly requests: HttpRequest<unknown>[] = [];

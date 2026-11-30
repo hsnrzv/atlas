@@ -1,10 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import {
-  MOCK_LATENCY_MS,
+  FAKE_LATENCY_MS,
   providePlanTesting,
   SAMPLE_GOAL_ID,
-  type MockMode,
+  type FakeMode,
 } from '../../core/data-access/testing/plan-testing';
 import { DimensionsStore } from './data-access/dimensions.store';
 import { DimensionDetailPage } from './dimension-detail-page';
@@ -16,7 +16,7 @@ describe('DimensionDetailPage', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  async function render(dimension: string, mode: MockMode = 'sample') {
+  async function render(dimension: string, mode: FakeMode = 'sample') {
     TestBed.configureTestingModule({
       providers: [provideRouter([]), ...providePlanTesting(mode), DimensionsStore],
     });
@@ -25,7 +25,7 @@ describe('DimensionDetailPage', () => {
     fixture.detectChanges();
     for (let i = 0; i < 4; i++) {
       TestBed.tick();
-      await vi.advanceTimersByTimeAsync(MOCK_LATENCY_MS);
+      await vi.advanceTimersByTimeAsync(FAKE_LATENCY_MS);
     }
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;

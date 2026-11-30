@@ -284,7 +284,7 @@ content are built against Figma V3.
       `atlas-infra` and the backend (BE-1.13). Done 2026-11-17 (roadmap phase 9): `scripts/check-licenses.mjs` (no new
       dependency), `npm sbom` (CycloneDX), Trivy v0.76.2 in `frontend-container` (proposed as the shared scanner).
 - [x] **F2-12** `frontend-container.yml` publishes `main-<sha>` to GHCR on `main` (provenance, SBOM and scan from
-      F2-11) and opens the bump PR to `atlas-infra` `environments/dev`. Unblocked 2026-11-27:
+      F2-11) and opens the bump PR to `atlas-infra` `environments/dev` (`environments/test` since 2026-11-30, ADR-0010). Unblocked 2026-11-27:
       ADR-0007 is accepted and the GitHub App exists; the backend's `backend-container.yml` (BE-2.4) is the reference.
       Done 2026-11-27: `publish` and `bump-infra-dev` jobs as in the backend (roadmap F2-12).
 
@@ -326,11 +326,15 @@ content are built against Figma V3.
       redirect hook, and a `/me` bootstrap (behind a flag until Phase 9). Done 2026-11-17 (roadmap phase 9):
       `AtlasSession` and `atlasAuthInterceptor` behind the `auth` flag, which stays off until the BFF login exists;
       open session endpoints are FQ-22 (frontend.md §6.5).
-- [ ] **F4-6** E2E against `atlas-infra/local` compose in CI; seed through the API, not demo data. Blocked
-      (2026-11-17) on F4-4.
+- [x] **F4-6** E2E against the real backend in CI. Done 2026-11-30: e2e, visual and performance suites run against
+      the backend on the local stage (`.github/actions/local-backend`); every test has its own user
+      (`X-Atlas-Dev-User`) with the backend-seeded demo Destination. Connections are stubbed until FQ-15. Real data
+      exposed touch-target and focus-obscured gaps, fixed in the same change.
 - [x] **F4-7** Remove the mock adapter from non-development builds; CI bundle check. Done 2026-11-17 (roadmap
       phase 9): guard in CI, image build and native jobs, with a self-test on the `performance` build and an ESLint
-      boundary for production data-access files.
+      boundary for production data-access files. Completed 2026-11-30 (ADR-0010): the mock is gone from every build;
+      demo data lives only in the backend's local stage; the in-memory fakes are spec-only
+      (production-readiness §2).
 
 ### Later phases (outline, refined at the Phase 4 exit)
 

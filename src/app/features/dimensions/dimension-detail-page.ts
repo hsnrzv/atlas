@@ -43,9 +43,7 @@ export class DimensionDetailPage {
 
   protected readonly vm = computed(() => {
     const value = this.store.value();
-    return value
-      ? toDimensionDetailVm(this.dimension(), value, this.locale, this.store.sample)
-      : null;
+    return value ? toDimensionDetailVm(this.dimension(), value, this.locale) : null;
   });
 
   constructor() {

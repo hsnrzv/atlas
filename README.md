@@ -48,42 +48,47 @@ npm run verify          # everything the CI checks, lint, unit and build jobs ru
 > from it locally (npm rewrites the default registry host), but never commit mirror URLs.
 > `npm run lockfile:check` enforces this.
 
-### Against the local backend
+### The backend is required
 
-`npm start` uses the in-memory mock data. To use the HTTP adapters against
+The frontend has no mock or demo data; every build uses the HTTP adapters. Run
 [`atlas-microservices`](https://github.com/hsnrzv/atlas-microservices#local-integration-with-the-frontend) on
-`:8080` (backend BE-4.2):
+`:8080` on the **local stage** first. Only that stage has demo data: every new user gets the sample Destination.
 
 ```bash
-# in ../atlas-microservices: backend with its compose database and the development identity
+# in ../atlas-microservices: backend with its compose database, development identity and demo data
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
-# here: HTTP adapters, auth off, /api proxied to :8080
-npm start -- --configuration production
+# here: /api proxied to :8080
+npm start
 ```
 
 The browser sees a single origin, so no CORS is involved. With `auth` off the client sends no `Authorization`
-header, and the backend's `local` profile treats such requests as its development user. For a sample Destination
-in a fresh workspace, start the backend with `ATLAS_DEMO_DATA_ENABLED=true ATLAS_SECURITY_DEV_IDENTITY_SUBJECT=demo-user`.
+header, and the backend's `local` profile treats such requests as its development user (`local-user`). An
+`X-Atlas-Dev-User: <name>` header selects another user, which the e2e suite uses to isolate tests. For an empty
+account, start the backend with `ATLAS_DEMO_DATA_ENABLED=false`. The full stack (frontend image, backend, database,
+edge proxy) runs with `atlas-infra/local/stack.sh up`.
+
+Stages (atlas-infra ADR-0010): **local** (developer machine, demo data), **test** and **prod** (Azure, no demo
+data).
 
 ## Commands
 
-| Command                                                       | What it does                                                                                                                                               |
-| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm start`                                                   | Dev server on `:4200` with `/api` proxied to the backend on `:8080` (`proxy.conf.json`)                                                                    |
-| `npm run build`                                               | Production build to `dist/atlas-frontend/browser`                                                                                                          |
-| `npm test` / `npm run test:ci`                                | Unit and component tests (Vitest via `@angular/build:unit-test`), watch / single run                                                                       |
-| `npm run e2e`                                                 | Playwright flows and accessibility (axe, reflow, focus, motion, touch targets) on desktop and mobile Chromium, Firefox and WebKit; starts `ng serve`       |
-| `npm run e2e:visual:start` / `e2e:visual` / `e2e:visual:stop` | Visual regression of the key pages in both themes, against a pinned Playwright container (podman or docker); add `-- --update-snapshots` to accept changes |
-| `npm run e2e:performance`                                     | Core Web Vitals budgets on a throttled mid-range phone profile (`performance` build)                                                                       |
-| `npm run lint`                                                | ESLint (`angular-eslint`, `typescript-eslint`) for `src`, `e2e` and config files                                                                           |
-| `npm run lint:styles`                                         | Stylelint (SCSS; raw colours are forbidden in `src/app`)                                                                                                   |
-| `npm run format` / `format:check`                             | Prettier write / check                                                                                                                                     |
-| `npm run design:check`                                        | Tokens in sync, WCAG contrast pairs, brand/platform assets valid                                                                                           |
-| `npm run tokens:build`                                        | Regenerate SCSS/TS tokens and the Material palette from `design/tokens/*.json`                                                                             |
-| `npm run assets:export`                                       | Re-render PNG/ICO exports (favicons, PWA, store, social) and the native icons and splash from the SVG masters                                              |
-| `npm run build && npx cap sync`                               | Copy the web build into the `ios/` and `android/` projects; then `npx cap open ios` or `npx cap open android`                                              |
-| `npm run lockfile:check`                                      | Fails if `package-lock.json` resolves anything outside the public npm registry                                                                             |
-| `npm run verify`                                              | `lockfile:check` → `design:check` → lint → stylelint → prettier → unit tests → build                                                                       |
+| Command                                                       | What it does                                                                                                                                                                        |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm start`                                                   | Dev server on `:4200` with `/api` proxied to the backend on `:8080` (`proxy.conf.json`)                                                                                             |
+| `npm run build`                                               | Production build to `dist/atlas-frontend/browser`                                                                                                                                   |
+| `npm test` / `npm run test:ci`                                | Unit and component tests (Vitest via `@angular/build:unit-test`), watch / single run                                                                                                |
+| `npm run e2e`                                                 | Playwright flows and accessibility (axe, reflow, focus, motion, touch targets) on desktop and mobile Chromium, Firefox and WebKit; starts `ng serve`; needs the local-stage backend |
+| `npm run e2e:visual:start` / `e2e:visual` / `e2e:visual:stop` | Visual regression of the key pages in both themes, against a pinned Playwright container (podman or docker); add `-- --update-snapshots` to accept changes                          |
+| `npm run e2e:performance`                                     | Core Web Vitals budgets on a throttled mid-range phone profile (production build against the local-stage backend)                                                                   |
+| `npm run lint`                                                | ESLint (`angular-eslint`, `typescript-eslint`) for `src`, `e2e` and config files                                                                                                    |
+| `npm run lint:styles`                                         | Stylelint (SCSS; raw colours are forbidden in `src/app`)                                                                                                                            |
+| `npm run format` / `format:check`                             | Prettier write / check                                                                                                                                                              |
+| `npm run design:check`                                        | Tokens in sync, WCAG contrast pairs, brand/platform assets valid                                                                                                                    |
+| `npm run tokens:build`                                        | Regenerate SCSS/TS tokens and the Material palette from `design/tokens/*.json`                                                                                                      |
+| `npm run assets:export`                                       | Re-render PNG/ICO exports (favicons, PWA, store, social) and the native icons and splash from the SVG masters                                                                       |
+| `npm run build && npx cap sync`                               | Copy the web build into the `ios/` and `android/` projects; then `npx cap open ios` or `npx cap open android`                                                                       |
+| `npm run lockfile:check`                                      | Fails if `package-lock.json` resolves anything outside the public npm registry                                                                                                      |
+| `npm run verify`                                              | `lockfile:check` → `design:check` → lint → stylelint → prettier → unit tests → build                                                                                                |
 
 Container image (nginx-unprivileged, port 8080, SPA fallback, `GET /healthz`, strict CSP):
 

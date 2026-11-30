@@ -1,13 +1,13 @@
 import { inject, Injectable } from '@angular/core';
-import type { Goal, GoalId } from '../../models/goal';
-import type { GoalDependency } from '../../models/goal-commands';
-import type { GoalNode, NodeId } from '../../models/goal-node';
-import type { GoalNote } from '../../models/goal-note';
-import { AtlasDataError, VERSION_CONFLICT_MESSAGE } from '../data-error';
-import { MockResponder } from './mock-responder';
-import { recalculate } from './mock-recalculation';
-import { SAMPLE_COMPLETION_TIMES } from './sample-fixtures';
-import { SAMPLE_GOAL, SAMPLE_GOAL_ID, SAMPLE_NODE_IDS as N, SAMPLE_NODES } from './sample-plan';
+import type { Goal, GoalId } from '../../../models/goal';
+import type { GoalDependency } from '../../../models/goal-commands';
+import type { GoalNode, NodeId } from '../../../models/goal-node';
+import type { GoalNote } from '../../../models/goal-note';
+import { AtlasDataError, VERSION_CONFLICT_MESSAGE } from '../../data-error';
+import { FakeResponder } from './fake-responder';
+import { recalculate } from './in-memory-recalculation';
+import { SAMPLE_COMPLETION_TIMES } from './fixture-progress';
+import { SAMPLE_GOAL, SAMPLE_GOAL_ID, SAMPLE_NODE_IDS as N, SAMPLE_NODES } from './fixture-plan';
 
 /** Seed of the session: deep copies, so the frozen sample constants never change. */
 const copy = <T>(value: T): T => structuredClone(value);
@@ -16,12 +16,12 @@ const copy = <T>(value: T): T => structuredClone(value);
 const SAMPLE_DEPENDENCY_ID = 'sample-dependency-review-before-submit';
 
 /**
- * In-memory plan of the dev mock (F3-1, F3-2). Writes change it for the browser session only; a reload restores the
+ * In-memory plan of the spec fakes (F3-1, F3-2). Writes change it for the test only; a new instance restores the
  * §10.5 sample. It applies the contract's structural rules (ids, order, version, same-goal dependencies, no cycles)
- * and simulates the backend's recalculation (`recalculate`, provisional rules in `mock-recalculation.ts`).
+ * and simulates the backend's recalculation (`recalculate`, provisional rules in `in-memory-recalculation.ts`).
  */
 @Injectable({ providedIn: 'root' })
-export class MockPlanState {
+export class InMemoryPlanState {
   readonly goals: Goal[] = [];
   nodes: GoalNode[] = [];
   dependencies: GoalDependency[] = [];
@@ -31,14 +31,14 @@ export class MockPlanState {
   private writes = 0;
 
   constructor() {
-    const mode = inject(MockResponder).mode;
+    const mode = inject(FakeResponder).mode;
     // `empty` is a user without Destinations; `new` is a first visit before onboarding (Flow A).
     if (mode !== 'empty' && mode !== 'new') {
       this.seedSample();
     }
   }
 
-  /** Replaces the session plan with the §10.5 sample (start-up, and onboarding's dev-only "Explore sample plan"). */
+  /** Replaces the session plan with the §10.5 sample (start-up of the fake). */
   seedSample(): void {
     this.goals.splice(0, this.goals.length, copy(SAMPLE_GOAL));
     this.nodes = copy([...SAMPLE_NODES]);
@@ -55,7 +55,7 @@ export class MockPlanState {
     this.recalculate();
   }
 
-  /** Unique `?mock=` resource key per write, so `refresh-error` never fails a first write. */
+  /** Unique `FAKE_MODE` resource key per write, so `refresh-error` never fails a first write. */
   nextWrite(): string {
     this.writes += 1;
     return `write:${this.writes}`;
@@ -63,7 +63,7 @@ export class MockPlanState {
 
   nextId(prefix: string): string {
     this.sequence += 1;
-    return `mock-${prefix}-${this.sequence}`;
+    return `fake-${prefix}-${this.sequence}`;
   }
 
   now(): string {
@@ -110,7 +110,7 @@ export class MockPlanState {
 
   /**
    * The backend's recalculation after a write (progress, availability, Waypoint status, next Waypoint), simulated
-   * by `mock-recalculation.ts` for every Destination. The sample reproduces its Figma values (Flows D and G).
+   * by `in-memory-recalculation.ts` for every Destination. The sample reproduces its Figma values (Flows D and G).
    */
   recalculate(goalId?: GoalId): void {
     for (const goal of this.goals.filter((item) => !goalId || item.id === goalId)) {

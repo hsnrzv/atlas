@@ -3,7 +3,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { from, of } from 'rxjs';
 import { GoalPlanStore } from '../data-access/goal-plan.store';
 import {
-  MOCK_LATENCY_MS,
+  FAKE_LATENCY_MS,
   providePlanTesting,
   SAMPLE_GOAL_ID,
   SAMPLE_NODE_IDS as N,
@@ -58,7 +58,7 @@ describe('PlanEditor', () => {
   async function settle<T>(promise: Promise<T>): Promise<T> {
     TestBed.tick();
     for (let i = 0; i < 6; i++) {
-      await vi.advanceTimersByTimeAsync(MOCK_LATENCY_MS);
+      await vi.advanceTimersByTimeAsync(FAKE_LATENCY_MS);
     }
     TestBed.tick();
     return promise;

@@ -10,9 +10,9 @@ import { AtlasPlanAlert } from '../../shared/ui/plan-alert/plan-alert';
 import { OnboardingFlow } from './data-access/onboarding-flow';
 
 /**
- * Welcome (F3-4, Figma page 14 `230:63370`): start empty, skip, or (dev only) explore the sample plan. The companion
- * art slot shows the Welcome expression (Figma 141:2395) when the `companionArt` flag is on and the Atlas symbol
- * otherwise (roadmap R-9); it is hidden unless the companion is on.
+ * Welcome (F3-4, Figma page 14 `230:63370`): start empty or skip. The companion art slot shows the Welcome expression
+ * (Figma 141:2395) when the `companionArt` flag is on and the Atlas symbol otherwise (roadmap R-9); it is hidden unless
+ * the companion is on.
  */
 @Component({
   selector: 'atlas-welcome-page',

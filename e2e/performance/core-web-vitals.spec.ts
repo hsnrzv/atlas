@@ -1,25 +1,25 @@
-import { expect, test, type CDPSession, type Page } from '@playwright/test';
+import type { CDPSession, Page } from '@playwright/test';
+import { expect, stubConnections, test, type SeededPlan } from '../support/atlas';
 
 /**
  * P-N2: Core Web Vitals budgets (frontend.md §17) for the key pages on a mid-range phone: Chrome DevTools' Fast 4G
  * preset (150 ms round trip, 9 Mbit/s down, 1.5 Mbit/s up) with a 4× CPU slowdown. Total Blocking Time is the lab
- * proxy for INP. Timings include the mock adapter's simulated 400 ms API latency.
+ * proxy for INP. Timings include the round trips to the local backend, which serves the seeded demo plan.
  */
 const BUDGET = { lcp: 2500, cls: 0.1, tbt: 200 } as const;
 
-const GOAL = '/destinations/sample-goal-masters';
-const PAGES = [
-  { name: 'Welcome', path: '/welcome?mock=new' },
+const PAGES: readonly { name: string; path: string | ((plan: SeededPlan) => string) }[] = [
+  { name: 'Welcome', path: '/welcome' },
   { name: 'My Atlas', path: '/atlas' },
   { name: 'Destinations', path: '/destinations' },
-  { name: 'Destination', path: GOAL },
-  { name: 'Waypoint', path: `${GOAL}/waypoints/sample-node-submit-application` },
+  { name: 'Destination', path: (plan) => plan.goalPath },
+  { name: 'Waypoint', path: (plan) => plan.waypoint('Submit application') },
   { name: 'Journey', path: '/journey' },
   { name: 'Connections', path: '/connections' },
   { name: 'Awards', path: '/awards' },
   { name: 'Life Dimensions', path: '/dimensions' },
   { name: 'Settings', path: '/settings' },
-] as const;
+];
 
 interface Vitals {
   readonly fcp: number;
@@ -87,10 +87,11 @@ async function readVitals(page: Page): Promise<Vitals> {
 }
 
 for (const { name, path } of PAGES) {
-  test(`${name} stays within the Core Web Vitals budget`, async ({ page }, testInfo) => {
+  test(`${name} stays within the Core Web Vitals budget`, async ({ page, plan }, testInfo) => {
     await page.addInitScript(observeVitals);
+    await stubConnections(page, plan);
     await throttle(page);
-    await page.goto(path.includes('mock=') ? path : `${path}?mock=sample`);
+    await page.goto(typeof path === 'string' ? path : path(plan));
     await expect(page.locator('h1').first()).toBeVisible({ timeout: 30_000 });
     await page.waitForLoadState('networkidle');
     // Let late layout shifts and long tasks land before reading the totals.

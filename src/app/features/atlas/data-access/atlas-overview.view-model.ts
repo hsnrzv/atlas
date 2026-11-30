@@ -14,7 +14,6 @@ import { percentValue, progressDetail } from '../../../shared/utils/progress-for
  */
 export interface AtlasOverviewVm {
   readonly today: { readonly datetime: string; readonly text: string };
-  readonly sample: boolean;
   readonly destination: {
     readonly title: string;
     readonly dimensionLabel: string;
@@ -54,7 +53,6 @@ export interface RecentVm {
 
 export interface OverviewFormatOptions {
   readonly locale: string;
-  readonly sample: boolean;
 }
 
 const NODE_TYPE_LABEL: Record<NodeType, string> = {
@@ -79,15 +77,12 @@ function keyDateText(keyDate: KeyDate, locale: string): string {
 function progressCaption(
   goal: DashboardGoal,
   achieved: number,
-  sample: boolean,
   percent: Intl.NumberFormat,
 ): string {
   const parts: string[] = [];
   const detail = progressDetail(goal.progress);
   const goalPercent = percent.format(percentValue(goal.progress) / 100);
-  parts.push(
-    `${sample ? 'Sample progress' : 'Progress'}: ${detail ? `${detail} Steps complete (${goalPercent})` : goalPercent}.`,
-  );
+  parts.push(`Progress: ${detail ? `${detail} Steps complete (${goalPercent})` : goalPercent}.`);
   const next = goal.nextNode;
   const nextDetail = progressDetail(next?.progress);
   if (next?.progress && nextDetail) {
@@ -141,7 +136,7 @@ export function toAtlasOverviewVm(
   dashboard: Dashboard,
   options: OverviewFormatOptions,
 ): AtlasOverviewVm {
-  const { locale, sample } = options;
+  const { locale } = options;
   const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 });
   const goal = dashboard.activeGoals[0];
   const dimension = lifeDimensionByApiKey(goal.primaryAreaKey);
@@ -159,7 +154,6 @@ export function toAtlasOverviewVm(
 
   return {
     today,
-    sample,
     destination: {
       title: goal.title,
       dimensionLabel: dimension?.label ?? goal.primaryAreaKey,
@@ -210,7 +204,7 @@ export function toAtlasOverviewVm(
     timing: goal.keyDates.length
       ? `${goal.keyDates.map((date) => keyDateText(date, locale)).join('. ')}.`
       : null,
-    progressCaption: progressCaption(goal, achieved, sample, percent),
+    progressCaption: progressCaption(goal, achieved, percent),
     policyCaption: policyCaption(goal.progress),
     savedLines: savedLines(goal, dashboard.summary, percent, locale),
   };

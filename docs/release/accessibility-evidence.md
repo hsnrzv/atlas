@@ -7,7 +7,8 @@ on every build and what a person has to check by hand before each store release.
 ## 1. Automated on every pull request
 
 `npm run e2e` runs on desktop Chromium, Pixel 7 Chromium, desktop Firefox and desktop WebKit. The pages are served by
-the development build with the mock adapter (`?mock=sample` or `?mock=new`).
+the development build against the backend on the local stage: every test gets its own user with the seeded demo
+Destination, or a first visit (Welcome).
 
 | Check                                                                   | WCAG                         | Where                                         | Scope                                                                    |
 | ----------------------------------------------------------------------- | ---------------------------- | --------------------------------------------- | ------------------------------------------------------------------------ |

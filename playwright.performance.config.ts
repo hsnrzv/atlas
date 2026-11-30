@@ -5,8 +5,8 @@ const BASE_URL = `http://127.0.0.1:${PORT}`;
 
 /**
  * Performance budgets (P-N2): Core Web Vitals of the key pages on a throttled mid-range phone profile, measured
- * against the optimised `performance` build (production optimisation with the dev-only mock adapter, output
- * `dist/atlas-performance`, never deployed). Run with `npm run e2e:performance`.
+ * against the production build served by `scripts/serve-static.mjs`, which proxies `/api` to the backend on the
+ * local stage (`ATLAS_API_URL`, default `http://127.0.0.1:8080`). Run with `npm run e2e:performance`.
  */
 export default defineConfig({
   testDir: './e2e/performance',
@@ -19,7 +19,7 @@ export default defineConfig({
   use: { baseURL: BASE_URL, trace: 'on-first-retry' },
   projects: [{ name: 'mobile-chromium', use: { ...devices['Pixel 7'] } }],
   webServer: {
-    command: `node scripts/serve-static.mjs dist/atlas-performance/browser ${PORT}`,
+    command: `node scripts/serve-static.mjs dist/atlas-frontend/browser ${PORT}`,
     url: BASE_URL,
     reuseExistingServer: !process.env['CI'],
   },

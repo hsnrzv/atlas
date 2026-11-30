@@ -1,32 +1,30 @@
-import { DOCUMENT, inject, Injectable } from '@angular/core';
+import { inject, Injectable, InjectionToken } from '@angular/core';
 import { NEVER, Observable, defer, delay, of, switchMap, throwError, timer } from 'rxjs';
-import { AtlasDataError } from '../data-error';
+import { AtlasDataError } from '../../data-error';
 
 /**
- * How the mock answers, from the `?mock=` query flag (frontend.md §6.2), so every Figma state can be reviewed:
- * - `sample` (default): the §10.5 sample.
+ * How the in-memory fakes answer, so specs can render every page state:
+ * - `sample` (default): the fixture plan (`fixture-plan.ts`).
  * - `empty`: no Destinations yet.
  * - `loading`: never answers.
  * - `error`: every request fails.
  * - `refresh-error`: the first request per resource succeeds, later ones fail (Error state with the last saved plan).
- * - `new`: a first visit (Flow A): onboarding not completed and no Destinations until the user explores the sample.
+ * - `new`: a first visit (Flow A): onboarding not completed and no Destinations.
  */
-export type MockMode = 'sample' | 'empty' | 'loading' | 'error' | 'refresh-error' | 'new';
+export type FakeMode = 'sample' | 'empty' | 'loading' | 'error' | 'refresh-error' | 'new';
 
-const MODES: readonly MockMode[] = ['sample', 'empty', 'loading', 'error', 'refresh-error', 'new'];
+/** The mode of the fakes in a spec; `providePlanTesting(mode)` sets it. */
+export const FAKE_MODE = new InjectionToken<FakeMode>('FAKE_MODE', {
+  providedIn: 'root',
+  factory: () => 'sample',
+});
 
 /** Simulated network latency, so loading states are visible. */
-export const MOCK_LATENCY_MS = 400;
-
-export function readMockMode(search: string): MockMode {
-  const value = new URLSearchParams(search).get('mock');
-  return MODES.find((mode) => mode === value) ?? 'sample';
-}
+export const FAKE_LATENCY_MS = 400;
 
 @Injectable({ providedIn: 'root' })
-export class MockResponder {
-  /** Read once at start-up, so the mode survives in-app navigation. */
-  readonly mode: MockMode = readMockMode(inject(DOCUMENT).location?.search ?? '');
+export class FakeResponder {
+  readonly mode: FakeMode = inject(FAKE_MODE);
   private readonly requests = new Map<string, number>();
 
   /** Answers `resource` with latency and the selected mode. Factories run per request (fresh objects). */
@@ -51,15 +49,15 @@ export class MockResponder {
 
   private succeed<T>(value: () => T): Observable<T> {
     return of(null).pipe(
-      delay(MOCK_LATENCY_MS),
+      delay(FAKE_LATENCY_MS),
       switchMap(() => of(value())),
     );
   }
 
   private fail<T>(): Observable<T> {
-    return timer(MOCK_LATENCY_MS).pipe(
+    return timer(FAKE_LATENCY_MS).pipe(
       switchMap(() =>
-        throwError(() => new AtlasDataError(`Simulated failure (?mock=${this.mode}).`, 'network')),
+        throwError(() => new AtlasDataError(`Simulated failure (${this.mode}).`, 'network')),
       ),
     );
   }

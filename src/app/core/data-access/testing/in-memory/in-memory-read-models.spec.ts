@@ -1,39 +1,38 @@
-import { DOCUMENT } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom, type Observable } from 'rxjs';
-import { AtlasDataError } from '../data-error';
-import { MockAwardRepository } from './mock-award.repository';
-import { MockConnectionRepository } from './mock-connection.repository';
-import { MockDashboardRepository } from './mock-dashboard.repository';
-import { MockGoalRepository } from './mock-goal.repository';
-import { MockOnboardingRepository } from './mock-onboarding.repository';
-import { MockPlanState } from './mock-plan-state';
-import { MOCK_LATENCY_MS } from './mock-responder';
-import { MockTimelineRepository } from './mock-timeline.repository';
-import { SAMPLE_GOAL_ID, SAMPLE_NODE_IDS as N } from './sample-plan';
+import { AtlasDataError } from '../../data-error';
+import { InMemoryAwardRepository } from './in-memory-award.repository';
+import { InMemoryConnectionRepository } from './in-memory-connection.repository';
+import { InMemoryDashboardRepository } from './in-memory-dashboard.repository';
+import { InMemoryGoalRepository } from './in-memory-goal.repository';
+import { InMemoryOnboardingRepository } from './in-memory-onboarding.repository';
+import { InMemoryPlanState } from './in-memory-plan-state';
+import { FAKE_LATENCY_MS, FAKE_MODE, type FakeMode } from './fake-responder';
+import { InMemoryTimelineRepository } from './in-memory-timeline.repository';
+import { SAMPLE_GOAL_ID, SAMPLE_NODE_IDS as N } from './fixture-plan';
 
-function setup(search = '') {
+function setup(mode: FakeMode = 'sample') {
   TestBed.configureTestingModule({
-    providers: [{ provide: DOCUMENT, useValue: { location: { search } } }],
+    providers: [{ provide: FAKE_MODE, useValue: mode }],
   });
   return {
-    awards: TestBed.inject(MockAwardRepository),
-    connections: TestBed.inject(MockConnectionRepository),
-    dashboard: TestBed.inject(MockDashboardRepository),
-    goals: TestBed.inject(MockGoalRepository),
-    onboarding: TestBed.inject(MockOnboardingRepository),
-    state: TestBed.inject(MockPlanState),
-    timeline: TestBed.inject(MockTimelineRepository),
+    awards: TestBed.inject(InMemoryAwardRepository),
+    connections: TestBed.inject(InMemoryConnectionRepository),
+    dashboard: TestBed.inject(InMemoryDashboardRepository),
+    goals: TestBed.inject(InMemoryGoalRepository),
+    onboarding: TestBed.inject(InMemoryOnboardingRepository),
+    state: TestBed.inject(InMemoryPlanState),
+    timeline: TestBed.inject(InMemoryTimelineRepository),
   };
 }
 
-describe('mock read models (dev only)', () => {
+describe('in-memory read models (spec-only fakes)', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
   async function get<T>(source: Observable<T>): Promise<T> {
     const promise = firstValueFrom(source);
-    await vi.advanceTimersByTimeAsync(MOCK_LATENCY_MS);
+    await vi.advanceTimersByTimeAsync(FAKE_LATENCY_MS);
     return promise;
   }
 
@@ -41,7 +40,7 @@ describe('mock read models (dev only)', () => {
     const promise = firstValueFrom(source)
       .then(() => 'ok')
       .catch((error: AtlasDataError) => error.code ?? error.reason);
-    await vi.advanceTimersByTimeAsync(MOCK_LATENCY_MS);
+    await vi.advanceTimersByTimeAsync(FAKE_LATENCY_MS);
     return promise;
   }
 
@@ -137,8 +136,8 @@ describe('mock read models (dev only)', () => {
     expect(await reason(awards.redeem(list.rewards[0]))).toBe('REWARD_NOT_EARNED');
   });
 
-  it('starts a first visit with ?mock=new and seeds the sample on request', async () => {
-    const { onboarding, goals, state } = setup('?mock=new');
+  it('starts a first visit in mode new and seeds the sample on request', async () => {
+    const { onboarding, goals, state } = setup('new');
     expect((await get(onboarding.onboarding())).status).toBe('NOT_STARTED');
     expect(await get(goals.list())).toEqual([]);
 
@@ -153,7 +152,7 @@ describe('mock read models (dev only)', () => {
   });
 
   it('treats every other mode as a finished setup', async () => {
-    const { onboarding } = setup('?mock=empty');
+    const { onboarding } = setup('empty');
     expect((await get(onboarding.onboarding())).status).toBe('COMPLETED');
   });
 });

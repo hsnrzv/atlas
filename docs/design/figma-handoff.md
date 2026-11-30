@@ -32,7 +32,7 @@ and `design-instructions.md` disagree on visuals, Figma wins and `design-instruc
 - The logical route keys on page 00 (`atlas.overview`, `destinations.list`, …) are explicitly "not verified code
   URLs". Real routes are defined in [frontend.md §5](../architecture/frontend.md#5-routing).
 - Numbers in static demos. 3/5 = 60 %, 3/10 = 30 % and 5/10 = 50 % are illustrative frames, not tested calculations.
-  Progress always comes from the backend or the mock adapter (§6).
+  Progress always comes from the backend (§6).
 
 ## 2. Page index
 
@@ -102,7 +102,7 @@ Each area needs the states shown in Figma. Areas without explicit loading/empty/
 | Journey Overview | Overview                                                    | Ranges 3m / 6m / 1y / 3y / All, dimension filter, Today marker, rows Application / Programme start / Graduation, legend Planned solid / Unplaced hollow / Approximate dashed, "Not placed yet" list for undated nodes. |
 | Milestone Awards | Overview, Completion study, Celebration study               | "0 earned · 1 planned". Celebration uses the companion raster, Dismiss / Mute / Disable, "No points". Completion study is illustrative: "Not a sample achievement".                                                    |
 | Life Dimensions  | Overview, Career detail                                     | Seven DimensionCards plus "Add intention". Copy: "Progress follows your Destinations, not your worth." No aggregate life score.                                                                                        |
-| Getting started  | Welcome, Onboarding (prototype page 14 only)                | "A little direction. Your pace." Area chips, intention "Add later", Companion preferences, Continue / Skip for now / Explore sample plan. Maps to F3-4.                                                                |
+| Getting started  | Welcome, Onboarding (prototype page 14 only)                | "A little direction. Your pace." Area chips, intention "Add later", Companion preferences, Continue / Skip for now / Explore sample plan (not built). Maps to F3-4.                                                    |
 | Companion        | Preferences, Muted preview, Disabled preview (page 14 only) | "Your companion, your choice": Dismiss / Mute / Disable. Optional, no audio, no AI analysis, no streaks.                                                                                                               |
 
 ## 4. Prototype flows (page 14)
@@ -162,8 +162,9 @@ Figma uses exactly the one sample Destination required by `project-instruction.m
 - Future Waypoints are not automatically locked. "Availability is not status": availability (open/blocked) is derived
   from dependencies; status is stored.
 
-This data lives only in the dev-only mock adapter, never in components
-([frontend.md §6](../architecture/frontend.md#6-data-access-ports-mock-and-rest-adapters)).
+This data lives only in the backend's local stage (`DemoDataSeeder`), never in the frontend
+([frontend.md §6](../architecture/frontend.md#6-data-access-ports-and-rest-adapters)). Spec-only fakes reproduce it in
+`core/data-access/testing/in-memory/`.
 
 ### 6.1 My Atlas (page 05): known deviations
 
@@ -181,8 +182,6 @@ Accepted with Phase 4 (F2-3b), pending owner review at gate 4:
   profile locale arrives (D7).
 - **Not yet built:** the search, Quick add and notifications in the top bar (with their features). The companion card
   (P-C1, Phase 6) sits under the Next Waypoint card.
-- "Sample plan ·" appears only while the mock serves the sample (`ATLAS_SAMPLE_DATA`); a real plan shows the date
-  only.
 - `FeedbackState` cards are limited to `--layout-dialog-width`.
 
 ### 6.2 Destinations, Waypoints and Steps (pages 06–08): known deviations
@@ -207,8 +206,8 @@ Accepted with Phase 5 (F2-4…F2-7, F3-0…F3-3), pending owner review at gate 5
 
 Accepted with Phase 6 (P-V1, F2-8, F2-9, P-V2, P-D1, F3-4, P-C1), pending owner review at gate 6:
 
-- **Connections (09):** the caption reads "Sample plan ·" instead of the Figma date, and its copy is generalised for
-  more than one Destination (the heading counts them in words). Below 768 px the List view is the default.
+- **Connections (09):** the Figma date caption is omitted, and the copy is generalised for more than one
+  Destination (the heading counts them in words). Below 768 px the List view is the default.
   - The graph lists all seven Life Dimensions, also those without a relationship (owner request 2026-11-16).
   - **Connect (owner request 2026-11-16; not in Figma):** select a Destination, then a Life Dimension it has no
     association with. On desktop a dashed line follows the mouse; below 768 px the other Destinations are disabled
@@ -239,7 +238,8 @@ Accepted with Phase 6 (P-V1, F2-8, F2-9, P-V2, P-D1, F3-4, P-C1), pending owner 
   - The "Prototype" label is omitted; the art is the Welcome expression in development and the Atlas symbol in
     production until the companion art is cleared (R-9). Figma's light-background Welcome candidate is not used; the
     dark-background export serves both themes.
-  - Production copy omits the sample sentence; "Explore sample plan" exists only in dev builds.
+  - The sample sentence and "Explore sample plan" are omitted: there is no frontend sample plan; the local-stage
+    backend seeds the demo Destination instead.
   - The setup heading reads "Areas · Choose any" and its description is reworded.
 - **Companion:** the art slot shows the expression for the situation (`companionArt` on) or the Atlas symbol (off,
   production until R-9 is cleared). On My Atlas the card sits under the Next Waypoint card; the Empty and Error states

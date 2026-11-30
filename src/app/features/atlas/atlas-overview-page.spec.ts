@@ -5,7 +5,6 @@ import { NEVER, of, ReplaySubject, throwError, type Observable } from 'rxjs';
 import { ATLAS_COMPANION_STORAGE_KEY } from '../../core/companion/companion-preferences.store';
 import { AtlasDataError } from '../../core/data-access/data-error';
 import { DashboardRepository } from '../../core/data-access/ports/dashboard.repository';
-import { ATLAS_SAMPLE_DATA } from '../../core/data-access/sample-data';
 import type { Dashboard } from '../../core/models/dashboard';
 import { AtlasOverviewPage } from './atlas-overview-page';
 import { AtlasOverviewStore } from './data-access/atlas-overview.store';
@@ -24,13 +23,12 @@ class ScriptedDashboardRepository extends DashboardRepository {
 
 const offline = () => throwError(() => new AtlasDataError('offline', 'network'));
 
-async function render(responses: (() => Observable<Dashboard>)[], sample = false, settle = true) {
+async function render(responses: (() => Observable<Dashboard>)[], settle = true) {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
       AtlasOverviewStore,
       { provide: DashboardRepository, useValue: new ScriptedDashboardRepository(responses) },
-      { provide: ATLAS_SAMPLE_DATA, useValue: sample },
       { provide: LOCALE_ID, useValue: 'en-US' },
     ],
   });
@@ -48,7 +46,7 @@ const text = (element: Element | null | undefined) =>
 
 describe('AtlasOverviewPage', () => {
   it('shows the Loading state while the plan loads', async () => {
-    const { root } = await render([() => NEVER], false, false);
+    const { root } = await render([() => NEVER], false);
 
     expect(text(root.querySelector('h1'))).toBe('Opening your Atlas.');
     expect(root.querySelector('[role="status"]')?.getAttribute('aria-busy')).toBe('true');
@@ -68,7 +66,7 @@ describe('AtlasOverviewPage', () => {
 
   it('shows the Overview with every section in heading order', async () => {
     localStorage.clear();
-    const { root } = await render([() => of(testDashboard())], true);
+    const { root } = await render([() => of(testDashboard())]);
     const headings = Array.from(
       root.querySelectorAll('h1, h2, h3'),
       (h) => `${h.tagName} ${text(h)}`,
@@ -86,7 +84,7 @@ describe('AtlasOverviewPage', () => {
       'H3 Finance',
       'H2 Recent progress',
     ]);
-    expect(text(root.querySelector('.heading p'))).toBe('Sample plan · November 12, 2026');
+    expect(text(root.querySelector('.heading p'))).toBe('November 12, 2026');
     expect(root.querySelectorAll('atlas-dimension-card')).toHaveLength(2);
     expect(Array.from(root.querySelectorAll('.recent-item'), text)).toEqual([
       'Completed · Step Buy running shoes',
@@ -109,7 +107,7 @@ describe('AtlasOverviewPage', () => {
 
   it('keeps focus on the page heading when the state changes', async () => {
     const response = new ReplaySubject<Dashboard>(1);
-    const { fixture, root } = await render([() => response], false, false);
+    const { fixture, root } = await render([() => response], false);
     document.body.appendChild(root);
     const loading = root.querySelector<HTMLElement>('h1')!;
     loading.setAttribute('tabindex', '-1');

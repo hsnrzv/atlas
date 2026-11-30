@@ -1,8 +1,23 @@
 // Focus visibility, reduced motion and assistive-technology utilities (design-instructions §11).
 @use '../abstracts/a11y';
+@use '../abstracts/breakpoints';
 
 :focus-visible {
   @include a11y.focus-ring;
+}
+
+// Keyboard focus and in-page links scroll content clear of the sticky top bar and the fixed bottom navigation,
+// so the focused element is never hidden behind them (WCAG 2.4.11).
+html {
+  scroll-padding-block: calc(
+      var(--layout-topbar-height-compact) + var(--safe-area-top) + var(--space-2)
+    )
+    calc(var(--layout-bottom-nav-height) + var(--safe-area-bottom) + var(--space-2));
+
+  @include breakpoints.up(md) {
+    scroll-padding-block: calc(var(--layout-topbar-height) + var(--safe-area-top) + var(--space-2))
+      var(--space-2);
+  }
 }
 
 .atlas-visually-hidden {

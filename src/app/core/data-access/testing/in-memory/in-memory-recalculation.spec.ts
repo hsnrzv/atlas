@@ -1,9 +1,9 @@
-import type { Goal } from '../../models/goal';
-import type { GoalDependency } from '../../models/goal-commands';
-import type { GoalNode, NodeStatus } from '../../models/goal-node';
-import { areaProgress, recalculate } from './mock-recalculation';
-import { SAMPLE_PROGRESS } from './sample-fixtures';
-import { SAMPLE_GOAL, SAMPLE_NODE_IDS as N, SAMPLE_NODES } from './sample-plan';
+import type { Goal } from '../../../models/goal';
+import type { GoalDependency } from '../../../models/goal-commands';
+import type { GoalNode, NodeStatus } from '../../../models/goal-node';
+import { areaProgress, recalculate } from './in-memory-recalculation';
+import { SAMPLE_PROGRESS } from './fixture-progress';
+import { SAMPLE_GOAL, SAMPLE_NODE_IDS as N, SAMPLE_NODES } from './fixture-plan';
 
 const SAMPLE_DEPENDENCY: GoalDependency = {
   id: 'dep',
@@ -17,7 +17,7 @@ const withStatus = (nodes: readonly GoalNode[], statuses: Record<string, NodeSta
 
 const find = (nodes: readonly GoalNode[], id: string) => nodes.find((node) => node.id === id)!;
 
-describe('mock recalculation', () => {
+describe('in-memory recalculation', () => {
   it('reproduces the Figma sample values (page 05)', () => {
     const { goal, nodes } = recalculate(SAMPLE_GOAL, SAMPLE_NODES, [SAMPLE_DEPENDENCY]);
     expect(goal.progress).toEqual(SAMPLE_PROGRESS.goal);

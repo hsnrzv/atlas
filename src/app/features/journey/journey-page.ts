@@ -65,9 +65,7 @@ export class JourneyPage {
   );
   protected readonly vm = computed(() => {
     const value = this.store.value();
-    return value
-      ? toJourneyVm(value, this.selectedDimension(), this.locale, this.store.sample)
-      : null;
+    return value ? toJourneyVm(value, this.selectedDimension(), this.locale) : null;
   });
 
   constructor() {

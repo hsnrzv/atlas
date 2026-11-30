@@ -66,7 +66,7 @@ jobs:
       - name: Web build
         run: npm run build
 
-      - name: No mock data in the bundle
+      - name: No demo data in the bundle
         run: npm run bundle:check
 
       - name: Capacitor sync
@@ -102,7 +102,7 @@ jobs:
       - name: Web build
         run: npm run build
 
-      - name: No mock data in the bundle
+      - name: No demo data in the bundle
         run: npm run bundle:check
 
       - name: Capacitor sync

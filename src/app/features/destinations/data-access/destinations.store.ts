@@ -3,8 +3,6 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 import { writeFailure, type WriteFailure } from '../../../core/data-access/data-error';
 import { GoalRepository } from '../../../core/data-access/ports/goal.repository';
-import { ATLAS_SAMPLE_DATA } from '../../../core/data-access/sample-data';
-import { ATLAS_SAMPLE_GOAL_DRAFT } from '../../../core/data-access/sample-goal-draft';
 import type { Goal, GoalSummary } from '../../../core/models/goal';
 import type { GoalDraft } from '../../../core/models/goal-commands';
 import {
@@ -23,8 +21,6 @@ export type DestinationsState = 'loading' | 'empty' | 'no-results' | 'ready' | '
 @Injectable()
 export class DestinationsStore {
   private readonly repository = inject(GoalRepository);
-  readonly sample = inject(ATLAS_SAMPLE_DATA);
-  readonly sampleDraft = inject(ATLAS_SAMPLE_GOAL_DRAFT);
 
   readonly filters = signal<DestinationFilters>(DEFAULT_FILTERS);
   /** Year the timeframe filter counts from. */

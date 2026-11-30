@@ -56,16 +56,5 @@
       Skip for now
       <atlas-icon matButtonIcon iconPositionEnd name="next" />
     </button>
-    @if (flow.canExploreSample) {
-      <button
-        mat-stroked-button
-        type="button"
-        [disabled]="flow.busy()"
-        (click)="flow.exploreSample()"
-      >
-        Explore sample plan
-        <atlas-icon matButtonIcon iconPositionEnd name="next" />
-      </button>
-    }
   </div>
 </main>

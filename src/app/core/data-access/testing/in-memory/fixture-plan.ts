@@ -1,7 +1,7 @@
-import { isSettableGoalStatus, type Goal } from '../../models/goal';
-import type { GoalDraft } from '../../models/goal-commands';
-import type { GoalNode, NodeAvailability } from '../../models/goal-node';
-import { SAMPLE_PROGRESS } from './sample-fixtures';
+import { isSettableGoalStatus, type Goal } from '../../../models/goal';
+import type { GoalDraft } from '../../../models/goal-commands';
+import type { GoalNode, NodeAvailability } from '../../../models/goal-node';
+import { SAMPLE_PROGRESS } from './fixture-progress';
 
 /**
  * The single development sample (project-instruction §10.5, figma-handoff §6). Structure, statuses and planned dates

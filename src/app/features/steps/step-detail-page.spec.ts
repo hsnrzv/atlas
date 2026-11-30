@@ -3,11 +3,11 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { GoalPlanStore } from '../../core/data-access/goal-plan.store';
 import {
-  MOCK_LATENCY_MS,
+  FAKE_LATENCY_MS,
   providePlanTesting,
   SAMPLE_GOAL_ID,
   SAMPLE_NODE_IDS as N,
-  type MockMode,
+  type FakeMode,
 } from '../../core/data-access/testing/plan-testing';
 import { PlanEditor } from '../../core/plan/plan-editor';
 import { StepDetailPage } from './step-detail-page';
@@ -22,12 +22,12 @@ describe('StepDetailPage', () => {
   async function settle(fixture: { detectChanges(): void }) {
     for (let i = 0; i < 5; i++) {
       TestBed.tick();
-      await vi.advanceTimersByTimeAsync(MOCK_LATENCY_MS);
+      await vi.advanceTimersByTimeAsync(FAKE_LATENCY_MS);
     }
     fixture.detectChanges();
   }
 
-  async function render(nodeId: string, mode: MockMode = 'sample') {
+  async function render(nodeId: string, mode: FakeMode = 'sample') {
     const announce = vi.fn().mockResolvedValue(undefined);
     TestBed.configureTestingModule({
       providers: [

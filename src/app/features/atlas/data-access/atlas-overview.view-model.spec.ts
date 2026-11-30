@@ -1,7 +1,7 @@
 import { testDashboard, testGoal } from '../testing/dashboard.fixture';
 import { toAtlasOverviewVm } from './atlas-overview.view-model';
 
-const options = { locale: 'en-US', sample: false };
+const options = { locale: 'en-US' };
 
 describe('toAtlasOverviewVm', () => {
   it('formats the first active Destination without recalculating progress', () => {
@@ -100,17 +100,13 @@ describe('toAtlasOverviewVm', () => {
     );
   });
 
-  it('labels sample data and drops captions that have nothing to say', () => {
+  it('drops captions that have nothing to say', () => {
     const goal = testGoal({ keyDates: [], progress: { percent: '0.0' } });
-    const vm = toAtlasOverviewVm(testDashboard({ activeGoals: [goal] }), {
-      ...options,
-      sample: true,
-    });
+    const vm = toAtlasOverviewVm(testDashboard({ activeGoals: [goal] }), options);
 
-    expect(vm.sample).toBe(true);
     expect(vm.timing).toBeNull();
     expect(vm.policyCaption).toBeNull();
-    expect(vm.progressCaption.startsWith('Sample progress: 0%.')).toBe(true);
+    expect(vm.progressCaption.startsWith('Progress: 0%.')).toBe(true);
   });
 
   it('summarises the last saved plan for the Error state', () => {

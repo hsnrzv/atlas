@@ -1,7 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { ATLAS_COMPANION_STORAGE_KEY } from '../../core/companion/companion-preferences.store';
-import { ATLAS_SAMPLE_PLAN_LOADER } from '../../core/data-access/sample-plan-loader';
 import { OnboardingStore } from '../../core/onboarding/onboarding.store';
 import { OnboardingFlow } from './data-access/onboarding-flow';
 import { WelcomePage } from './welcome-page';
@@ -17,14 +16,9 @@ describe('WelcomePage', () => {
     store.complete.mockReset().mockResolvedValue(null);
   });
 
-  function render(loader: (() => void) | null = null) {
+  function render() {
     TestBed.configureTestingModule({
-      providers: [
-        provideRouter([]),
-        OnboardingFlow,
-        { provide: OnboardingStore, useValue: store },
-        { provide: ATLAS_SAMPLE_PLAN_LOADER, useValue: loader },
-      ],
+      providers: [provideRouter([]), OnboardingFlow, { provide: OnboardingStore, useValue: store }],
     });
     const router = TestBed.inject(Router);
     const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
@@ -48,15 +42,6 @@ describe('WelcomePage', () => {
     button(root, 'Skip for now')!.click();
     await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith('/atlas'));
     expect(store.complete).toHaveBeenCalledOnce();
-  });
-
-  it('loads the sample plan in development builds', async () => {
-    const loader = vi.fn();
-    const { root, navigate } = render(loader);
-
-    button(root, 'Explore sample plan')!.click();
-    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith('/atlas'));
-    expect(loader).toHaveBeenCalledOnce();
   });
 
   it('stays on Welcome and explains a failed save', async () => {

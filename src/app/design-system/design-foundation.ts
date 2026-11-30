@@ -205,8 +205,8 @@ export class DesignFoundation {
 
   /** Illustrative card content; on real pages every value comes from the backend. */
   protected readonly sampleWaypoint: NextWaypointVm = {
-    id: 'demo-waypoint',
-    title: 'Submit application',
+    id: 'example-waypoint',
+    title: 'Finish the beginner course',
     dimension: 'career',
     status: 'in-progress',
     plannedDate: { date: '2026-12-01', precision: 'MONTH' },
@@ -215,12 +215,12 @@ export class DesignFoundation {
   };
 
   protected readonly sampleDestination: DestinationCardVm = {
-    id: 'demo-destination',
-    title: 'Complete an online Master’s degree',
+    id: 'example-destination',
+    title: 'Learn Japanese to a conversational level',
     dimension: 'career',
     status: 'in-progress',
     progress: { value: 20, detail: '2 of 10' },
-    nextWaypoint: 'Submit application',
+    nextWaypoint: 'Finish the beginner course',
     targetDate: { date: '2030-01-01', precision: 'YEAR' },
     link: '/_design',
   };
@@ -235,16 +235,16 @@ export class DesignFoundation {
 
   protected readonly sampleGraphNodes: readonly ConnectionGraphNode[] = [
     {
-      id: 'demo-goal',
+      id: 'example-goal',
       column: 'source',
-      label: 'Master’s degree',
+      label: 'Learn Japanese',
       caption: 'Destination',
       icon: 'destinations',
       dimension: null,
-      accessibleName: 'Master’s degree, Destination, 2 relationships',
+      accessibleName: 'Learn Japanese, Destination, 2 relationships',
     },
     {
-      id: 'demo-career',
+      id: 'example-career',
       column: 'target',
       label: 'Career',
       caption: 'Association',
@@ -253,7 +253,7 @@ export class DesignFoundation {
       accessibleName: 'Career, 1 relationship',
     },
     {
-      id: 'demo-finance',
+      id: 'example-finance',
       column: 'target',
       label: 'Finance',
       caption: 'Possible impact',
@@ -264,32 +264,32 @@ export class DesignFoundation {
   ];
 
   protected readonly sampleGraphEdges: readonly ConnectionGraphEdge[] = [
-    { id: 'demo-edge-1', source: 'demo-goal', target: 'demo-career', line: 'solid' },
-    { id: 'demo-edge-2', source: 'demo-goal', target: 'demo-finance', line: 'dashed' },
+    { id: 'example-edge-1', source: 'example-goal', target: 'example-career', line: 'solid' },
+    { id: 'example-edge-2', source: 'example-goal', target: 'example-finance', line: 'dashed' },
   ];
 
   protected readonly selectedGraphNode = signal<string | null>(null);
 
   protected readonly sampleLanes: readonly JourneyLane[] = [
     {
-      id: 'demo-lane-1',
-      label: 'Submit application',
+      id: 'example-lane-1',
+      label: 'Finish the beginner course',
       date: '2026-12-01',
       caption: 'Dec 2026 · month',
       marker: 'solid',
       dimension: 'career',
       link: '/_design',
-      accessibleName: 'Submit application, December 2026, month precision, In progress',
+      accessibleName: 'Finish the beginner course, December 2026, month precision, In progress',
     },
     {
-      id: 'demo-lane-2',
-      label: 'Graduate',
+      id: 'example-lane-2',
+      label: 'Hold a conversation',
       date: '2030-01-01',
       caption: '2030 · year',
       marker: 'dashed',
       dimension: 'career',
       link: '/_design',
-      accessibleName: 'Graduate, 2030, year precision, Upcoming',
+      accessibleName: 'Hold a conversation, 2030, year precision, Upcoming',
     },
   ];
 

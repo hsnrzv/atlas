@@ -1,19 +1,27 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { expectNoAxeViolations, expectNoHorizontalOverflow } from './support/a11y';
+import {
+  GOAL_TITLE,
+  expect,
+  removeSeededGoal,
+  stubConnections,
+  test,
+  type AtlasContext,
+} from './support/atlas';
 
-/** Gate 6: Journey, Connections, Milestone Awards and Life Dimensions (Figma pages 09–12), flows E–H. */
-const GOAL_ID = 'sample-goal-masters';
-const GOAL_TITLE = 'Complete an online Master’s degree in Computer Science / AI';
-const WAYPOINT = `/destinations/${GOAL_ID}/waypoints/sample-node-submit-application`;
-const step = (id: string) => `/destinations/${GOAL_ID}/steps/sample-node-${id}`;
+/**
+ * Gate 6: Journey, Connections, Milestone Awards and Life Dimensions (Figma pages 09–12), flows E–H, against the
+ * plan the local backend seeds for each test's owner. Connections are stubbed until the backend serves them (FQ-15).
+ */
+const APPLICATION = 'Submit application';
 
 const h1 = (page: Page) => page.getByRole('main').getByRole('heading', { level: 1 });
 /** Below 768 px the Journey shows its agenda and Connections its list instead of the visualisations. */
 const isCompact = (page: Page) => (page.viewportSize()?.width ?? 0) < 768;
 
 test.describe('Journey, Connections, Awards and Life Dimensions', () => {
-  test('flow E: from a Journey marker to its Waypoint', async ({ page }) => {
-    await page.goto('/journey?mock=sample');
+  test('flow E: from a Journey marker to its Waypoint', async ({ page, plan }) => {
+    await page.goto('/journey');
     const main = page.getByRole('main');
     await expect(h1(page)).toHaveText('Journey Overview');
 
@@ -21,12 +29,13 @@ test.describe('Journey, Connections, Awards and Life Dimensions', () => {
       ? main.getByRole('link', { name: 'Open Waypoint Submit application' })
       : main.getByRole('link', { name: /^Submit application, / });
     await marker.click();
-    await expect(page).toHaveURL(new RegExp(`${WAYPOINT}$`));
+    await expect(page).toHaveURL(new RegExp(`${plan.waypoint(APPLICATION)}$`));
     await expect(h1(page)).toHaveText('Submit application');
   });
 
-  test('flow F: read the Finance relationship in Connections', async ({ page }) => {
-    await page.goto('/connections?mock=sample');
+  test('flow F: read the Finance relationship in Connections', async ({ page, plan }) => {
+    await stubConnections(page, plan);
+    await page.goto('/connections');
     const main = page.getByRole('main');
     await expect(h1(page)).toHaveText('Connections');
 
@@ -40,21 +49,28 @@ test.describe('Journey, Connections, Awards and Life Dimensions', () => {
     await expect(panel).toContainText('No amount provided');
 
     await panel.getByRole('link', { name: 'Review relationship' }).first().click();
-    await expect(page).toHaveURL(new RegExp(`/destinations/${GOAL_ID}$`));
+    await expect(page).toHaveURL(new RegExp(`${plan.goalPath}$`));
     await expect(h1(page)).toHaveText(GOAL_TITLE);
   });
 
-  test('flow G: completing the application Steps celebrates the Waypoint', async ({ page }) => {
-    await page.goto('/awards?mock=sample');
+  test('flow G: completing the application Steps celebrates the Waypoint', async ({
+    page,
+    plan,
+  }) => {
+    await page.goto('/awards');
     const main = page.getByRole('main');
     await expect(h1(page)).toHaveText('Milestone Awards');
     await expect(main.getByText('0 Earned')).toBeVisible();
 
-    for (const id of ['draft-statement', 'review-checklist', 'submit-the-application']) {
+    for (const title of [
+      'Draft personal statement',
+      'Review application checklist',
+      'Submit the application',
+    ]) {
       await page.evaluate((path) => {
         history.pushState(null, '', path);
         dispatchEvent(new PopStateEvent('popstate'));
-      }, step(id));
+      }, plan.step(title));
       await main.getByRole('button', { name: 'Mark complete' }).click();
       await expect(main.getByRole('button', { name: 'Reopen Step' })).toBeVisible();
     }
@@ -74,8 +90,8 @@ test.describe('Journey, Connections, Awards and Life Dimensions', () => {
   test.describe('on mobile', () => {
     test.use({ viewport: { width: 390, height: 844 } });
 
-    test('flow H: More, Life Dimensions, Career and its Destination', async ({ page }) => {
-      await page.goto('/atlas?mock=sample');
+    test('flow H: More, Life Dimensions, Career and its Destination', async ({ page, plan }) => {
+      await page.goto('/atlas');
       await page
         .getByRole('navigation', { name: 'Primary' })
         .getByRole('link', { name: 'More' })
@@ -91,7 +107,7 @@ test.describe('Journey, Connections, Awards and Life Dimensions', () => {
       await expect(h1(page)).toHaveText('Career');
 
       await main.getByRole('link', { name: GOAL_TITLE }).first().click();
-      await expect(page).toHaveURL(new RegExp(`/destinations/${GOAL_ID}$`));
+      await expect(page).toHaveURL(new RegExp(`${plan.goalPath}$`));
       await expect(h1(page)).toHaveText(GOAL_TITLE);
     });
   });
@@ -120,13 +136,15 @@ for (const layout of LAYOUTS) {
       for (const { path, heading } of PAGES) {
         test(`${path} meets WCAG 2.2 AA without overflow (${theme})`, async ({
           page,
+          plan,
         }, testInfo) => {
           test.skip(
             testInfo.project.name !== 'desktop-chromium' && layout.name !== 'sidebar',
             'Other projects cover the desktop layout; Chromium covers every width.',
           );
           await page.addInitScript((value) => localStorage.setItem('atlas.theme', value), theme);
-          await page.goto(`${path}?mock=sample`);
+          await stubConnections(page, plan);
+          await page.goto(path);
           await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
           await expect(h1(page)).toHaveText(heading);
           await expectNoHorizontalOverflow(page);
@@ -138,10 +156,18 @@ for (const layout of LAYOUTS) {
 }
 
 for (const path of ['/journey', '/connections', '/awards', '/dimensions']) {
-  test(`${path} empty state meets WCAG 2.2 AA`, async ({ page }) => {
-    await page.goto(`${path}?mock=empty`);
+  test(`${path} empty state meets WCAG 2.2 AA`, async ({ page, atlasApi, plan }) => {
+    await emptyAtlas({ page, atlasApi, plan });
+    await page.goto(path);
     await expect(h1(page)).toBeVisible();
     await expect(page.getByRole('main').getByRole('heading', { level: 2 }).first()).toBeVisible();
     await expectNoAxeViolations(page);
   });
+}
+
+async function emptyAtlas({ page, atlasApi, plan }: AtlasContext) {
+  await removeSeededGoal(atlasApi, plan);
+  await page.route('**/api/v1/connections**', (route) =>
+    route.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: [] }) }),
+  );
 }

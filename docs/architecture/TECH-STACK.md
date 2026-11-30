@@ -28,18 +28,18 @@ flowchart TB
   subgraph azure["② Microsoft Azure · free account → pay-as-you-go · Germany West Central (proposed)"]
     dns["Azure DNS<br/>public zone (domain <i>Open</i>)<br/>private zone for PostgreSQL"]
     mon["Azure Monitor · Cost Management<br/>metric alerts · budgets<br/>Defender CSPM (free)"]
-    subgraph k8s["③ Kubernetes: k3s on one Azure VM B2as_v2 · dev, staging, prod as namespaces"]
+    subgraph k8s["③ Kubernetes: k3s on one Azure VM B2as_v2 · test, prod as namespaces"]
       ingress["Traefik Ingress (bundled with k3s)<br/>TLS termination · path routing<br/>acts as the API gateway"]
       certm["cert-manager<br/>Let's Encrypt certificates"]
-      subgraph ns["Namespace atlas-dev / atlas-staging / atlas-prod<br/>PSA restricted · NetworkPolicies · non-root · read-only rootfs"]
+      subgraph ns["Namespace atlas-test / atlas-prod<br/>PSA restricted · NetworkPolicies · non-root · read-only rootfs"]
         fe["atlas-frontend pod<br/>nginx 1.30 unprivileged<br/>static SPA · CSP headers"]
         be["atlas-backend pod<br/>Java 25 · Spring Boot 4<br/>Spring Modulith modular monolith<br/>REST /api/v1 · Problem Details"]
       end
       eso["External Secrets Operator"]
       argo["Argo CD 3.6<br/>GitOps controller"]
     end
-    pg[("④ Azure Database for PostgreSQL<br/>Flexible Server B1ms · PostgreSQL 18<br/>non-prod + prod servers<br/>private access · PITR backups")]
-    kv["Azure Key Vault<br/>non-prod + prod"]
+    pg[("④ Azure Database for PostgreSQL<br/>Flexible Server B1ms · PostgreSQL 18<br/>one server · atlas_test + atlas_prod<br/>private access · PITR backups")]
+    kv["Azure Key Vault<br/>test + prod"]
   end
 
   subgraph github["⑤ GitHub: source, CI/CD, registry"]
@@ -137,17 +137,17 @@ versions and licences).
 
 | Area                | Technology                                                                                                                                                          | Version         | Status                               |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- | ------------------------------------ |
-| Manifests           | Kubernetes YAML, Kustomize bases (backend, frontend, ingress, namespace baseline) and dev/staging/prod overlays                                                     | kubectl 1.37    | In place                             |
+| Manifests           | Kubernetes YAML, Kustomize bases (backend, frontend, ingress, namespace baseline) and test/prod overlays (ADR-0010)                                                 | kubectl 1.37    | In place                             |
 | Security baseline   | Pod Security Admission `restricted`, default-deny NetworkPolicies, non-root, read-only rootfs, prod PDBs, image digests                                             | n/a             | In place                             |
-| GitOps              | Argo CD AppProject + Applications (dev auto-sync; staging and prod manual sync)                                                                                     | 3.6.1           | Manifests in place; cluster Proposed |
+| GitOps              | Argo CD AppProject + Applications (test auto-sync; prod manual sync)                                                                                                | 3.6.1           | Manifests in place; cluster Proposed |
 | Validation          | kubeconform, yamllint, shellcheck, `scripts/validate.sh`, `manifests-ci.yml`                                                                                        | kubeconform 0.8 | In place                             |
 | Local stack         | Docker Compose: PostgreSQL 18.6-alpine, backend, frontend, nginx 1.30 edge proxy                                                                                    | n/a             | In place                             |
 | Registry            | GHCR `ghcr.io/hsnrzv/atlas-{frontend,backend}`; build once, promote the digest through bump PRs (GitHub App)                                                        | n/a             | Planned (Phase 2)                    |
 | Cloud               | Microsoft Azure: free account, upgraded to pay-as-you-go within 30 days; budgets and alerts. Region Germany West Central                                            | n/a             | Accepted (ADR-0009); region Proposed |
-| Compute             | k3s on one Azure VM Standard_B2as_v2 (2 vCPU, 8 GiB) for dev, staging and prod as namespaces; own prod VM is the upgrade path                                       | k3s 1.37.2      | Accepted (ADR-0003)                  |
+| Compute             | k3s on one Azure VM Standard_B2as_v2 (2 vCPU, 8 GiB) for test and prod as namespaces (ADR-0010); own prod VM is the upgrade path                                    | k3s 1.37.2      | Accepted (ADR-0003)                  |
 | Ingress and gateway | Traefik bundled with k3s: TLS, `/api` → backend, `/` → frontend. No separate API gateway product                                                                    | k3s-bundled     | Proposed                             |
 | TLS and DNS         | cert-manager + Let's Encrypt, DNS-01 challenge via an Azure DNS public zone; Azure Private DNS zone for PostgreSQL                                                  | n/a             | Accepted (ADR-0009); domain Open     |
-| Database            | Azure Database for PostgreSQL Flexible Server B1ms: non-prod server (Phase 3) and prod server (Phase 9), private access, point-in-time restore                      | PostgreSQL 18   | Accepted (ADR-0004)                  |
+| Database            | Azure Database for PostgreSQL Flexible Server B1ms: one server with `atlas_test` and `atlas_prod` (ADR-0010), private access, point-in-time restore                 | PostgreSQL 18   | Accepted (ADR-0004)                  |
 | Secrets             | Azure Key Vault + External Secrets Operator                                                                                                                         | n/a             | Proposed (ADR-0005)                  |
 | Identity provider   | Microsoft Entra External ID (external tenant, sign-up disabled); code stays provider-neutral OIDC; Keycloak optional for local full-stack work                      | n/a             | Accepted; Planned (Phase 9)          |
 | Observability       | JSON logs to stdout, metrics-server, Argo CD health, Azure Monitor metric alerts, budget alerts; Log Analytics only within the 5 GB free quota; Prometheus deferred | n/a             | Proposed                             |
@@ -162,7 +162,7 @@ guardrails, is `atlas-infra` ADR-0009 (`docs/adr/0009-azure-services-and-free-ti
 
 | Service                                         | Used for                                                       | Free quota                         |
 | ----------------------------------------------- | -------------------------------------------------------------- | ---------------------------------- |
-| PostgreSQL Flexible Server (12 months)          | non-prod server (`atlas_dev`, `atlas_staging`)                 | 750 h B1ms, 32 GB storage + backup |
+| PostgreSQL Flexible Server (12 months)          | the one server (`atlas_test`, `atlas_prod`; ADR-0010)          | 750 h B1ms, 32 GB storage + backup |
 | Managed Disks (12 months)                       | P6 OS disk of the k3s VM                                       | 2 × P6                             |
 | Key Vault (12 months)                           | secrets through External Secrets Operator                      | 10,000 operations                  |
 | Blob Storage (12 months)                        | weekly prod `pg_dump` (Phase 9)                                | 5 GB Hot LRS                       |
@@ -180,7 +180,7 @@ guardrails, is `atlas-infra` ADR-0009 (`docs/adr/0009-azure-services-and-free-ti
 | VM Standard_B2as_v2 (k3s node)           | 3        | 56.65 / month                                 |
 | Static public IPv4                       | 3        | 3.29 / month                                  |
 | Azure DNS public zone + Private DNS zone | 3        | 0.90 / month + queries                        |
-| PostgreSQL B1ms prod server              | 9        | 17.00 / month (the free quota covers one)     |
+| PostgreSQL B1ms server after month 12    | 13+      | 17.00 / month (free in year 1)                |
 | Microsoft Entra External ID              | 4–9      | 0 up to 50,000 MAU                            |
 | Domain name (external registrar)         | before 9 | ≈ 10–15 / year, to verify                     |
 | Let's Encrypt certificates               | 3        | free                                          |
@@ -193,8 +193,8 @@ guardrails, is `atlas-infra` ADR-0009 (`docs/adr/0009-azure-services-and-free-ti
 path), the free 1 GiB VMs (too small for k3s), Load Balancer, API Management (Traefik is the gateway), Container
 Registry (GHCR), Azure AD B2C (closed to new customers), other databases, messaging, AI and DevOps services.
 
-**Expected monthly cost** (EUR, excl. VAT): Phases 3–8 ≈ 61 in year 1 and ≈ 88 after it; from Phase 9 with prod ≈ 78
-and ≈ 105. Budget alerts at 75 €, raised to 125 € when prod exists or the free year ends.
+**Expected monthly cost** (EUR, excl. VAT, ADR-0010): ≈ 61 in year 1 and ≈ 88 after it, test and prod together.
+Budget alerts at 75 €, raised to 100 € when the free year ends.
 
 ## Runtime contract
 

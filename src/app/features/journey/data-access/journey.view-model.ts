@@ -197,11 +197,9 @@ export function toJourneyVm(
   input: JourneyInput,
   dimension: IkigaiAreaKey | null,
   locale: string,
-  sample: boolean,
 ): JourneyVm {
   const { dashboard, timeline, range } = input;
   const today = formatPlannedDate({ date: dashboard.today, precision: 'DAY' }, locale, 'short');
-  const todayLong = formatPlannedDate({ date: dashboard.today, precision: 'DAY' }, locale, 'long');
   const visible = timeline.items.filter((item) => !dimension || item.areaKey === dimension);
 
   const goalIds = [...new Set(visible.map((item) => item.goalId))];
@@ -217,9 +215,7 @@ export function toJourneyVm(
 
   return {
     today: { date: dashboard.today, label: `Today · ${today?.text ?? dashboard.today}` },
-    description: sample
-      ? `Sample plan · ${todayLong?.text ?? dashboard.today}`
-      : 'Your Waypoints over time, at the precision you planned them.',
+    description: 'Your Waypoints over time, at the precision you planned them.',
     scale: journeyScale(range, dashboard.today, dates, locale),
     groups,
     dimensionOptions: [...new Set(timeline.items.map((item) => item.areaKey))].flatMap((value) => {

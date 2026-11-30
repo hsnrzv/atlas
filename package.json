@@ -14,7 +14,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "e2e": "playwright test",
-    "e2e:performance": "ng build --configuration performance && playwright test -c playwright.performance.config.ts",
+    "e2e:performance": "ng build && playwright test -c playwright.performance.config.ts",
     "e2e:visual": "playwright test -c playwright.visual.config.ts",
     "e2e:visual:start": "node scripts/visual-server.mjs start",
     "e2e:visual:stop": "node scripts/visual-server.mjs stop",
@@ -31,8 +31,8 @@
     "lockfile:check": "node scripts/check-lockfile-registry.mjs",
     "start:ios": "CAP_SERVER_URL=http://localhost:4200 npx cap sync ios && npx cap open ios && ng serve --host 0.0.0.0",
     "start:ios:device": "CAP_SERVER_URL=http://$(ipconfig getifaddr en0):4200 npx cap sync ios && npx cap open ios && ng serve --host 0.0.0.0",
-    "build:ios": "ng build --configuration development && npx cap sync ios && npx cap open ios",
-    "build:android": "ng build --configuration development && npx cap sync android && npx cap open android"
+    "build:ios": "ng build && npx cap sync ios && npx cap open ios",
+    "build:android": "ng build && npx cap sync android && npx cap open android"
   },
   "private": true,
   "packageManager": "npm@11.12.1",

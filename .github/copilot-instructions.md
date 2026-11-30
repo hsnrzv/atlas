@@ -37,13 +37,14 @@ Read these before changing code. They are binding.
   `script-src 'self'` only); no third-party origins without a CSP change in `nginx/security-headers.conf`; no
   `innerHTML` with user content; no `bypassSecurityTrust*` without an ADR.
 - The frontend never does financial or progress calculations. It displays values the backend has derived.
-- Mock data lives only in the dev-only mock adapter (`core/data-access/mock`), never in components or stores, and
-  never in production bundles (CI bundle guard). It contains only the single sample Destination from
-  `project-instruction.md` §10.5. Never invent financial figures or AI-style responses; finance stays
-  "Illustrative · unverified" and companion copy is static.
-- Mock and sample data tracking: whenever you add or change mock data, sample data, sample copy, a fixture, a
-  mock-only mode or a dev-only sample shortcut, update the inventory in `docs/release/production-readiness.md` §2.1 in
-  the same change (path, what it is, cleanup action). Nothing mock-related may exist that the inventory does not list.
+- The frontend has no mock or demo data: every build uses the HTTP adapters, and demo data lives only in the
+  backend's local stage (`DemoDataSeeder`, profile `local`). Never add a mock adapter, sample plan or dev-only sample
+  shortcut to the app (CI bundle guard). Test doubles live in `core/data-access/testing/` and may be imported by specs
+  only (ESLint). Never invent financial figures or AI-style responses; finance stays "Illustrative · unverified" and
+  companion copy is static.
+- Test-double tracking: whenever you add or change an in-memory fake, fixture or e2e stub (for example the
+  Connections stub in `e2e/support/atlas.ts`), update the inventory in `docs/release/production-readiness.md` §2.1 in
+  the same change (path, what it is, cleanup action).
 - Component structure: never use inline `template` or `styles`. Every component is four files side by side —
   `name.ts` (with `templateUrl` and `styleUrl`), `name.html`, `name.scss` and `name.spec.ts` — even when the
   stylesheet only holds `:host` rules. This applies to pages, layout, shared UI and the root `App` component.

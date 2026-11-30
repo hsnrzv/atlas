@@ -1,7 +1,6 @@
 import { computed, inject, Injectable, linkedSignal, LOCALE_ID } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { DashboardRepository } from '../../../core/data-access/ports/dashboard.repository';
-import { ATLAS_SAMPLE_DATA } from '../../../core/data-access/sample-data';
 import type { Dashboard } from '../../../core/models/dashboard';
 import { toAtlasOverviewVm, type AtlasOverviewVm } from './atlas-overview.view-model';
 
@@ -15,7 +14,6 @@ export type AtlasOverviewState = 'loading' | 'empty' | 'ready' | 'error';
 export class AtlasOverviewStore {
   private readonly repository = inject(DashboardRepository);
   private readonly locale = inject(LOCALE_ID);
-  private readonly sample = inject(ATLAS_SAMPLE_DATA);
   private visited = false;
 
   private readonly resource = rxResource({ stream: () => this.repository.dashboard() });
@@ -41,7 +39,7 @@ export class AtlasOverviewStore {
   readonly overview = computed<AtlasOverviewVm | null>(() => {
     const dashboard = this.lastDashboard();
     return dashboard?.activeGoals.length
-      ? toAtlasOverviewVm(dashboard, { locale: this.locale, sample: this.sample })
+      ? toAtlasOverviewVm(dashboard, { locale: this.locale })
       : null;
   });
 

@@ -4,12 +4,12 @@ import { firstValueFrom } from 'rxjs';
 import { CompanionPreferencesStore } from '../../core/companion/companion-preferences.store';
 import { GoalRepository } from '../../core/data-access/ports';
 import {
-  MOCK_LATENCY_MS,
+  FAKE_LATENCY_MS,
   providePlanTesting,
   TEST_ADAPTERS,
   SAMPLE_GOAL_ID,
   SAMPLE_NODE_IDS,
-  type MockMode,
+  type FakeMode,
 } from '../../core/data-access/testing/plan-testing';
 import { AtlasToast } from '../../shared/ui/toast/atlas-toast';
 import { AwardsStore } from './data-access/awards.store';
@@ -34,7 +34,7 @@ describe.each(TEST_ADAPTERS)('AwardsPage (%s adapter)', (adapter) => {
   });
   afterEach(() => vi.useRealTimers());
 
-  function configure(mode: MockMode) {
+  function configure(mode: FakeMode) {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -49,12 +49,12 @@ describe.each(TEST_ADAPTERS)('AwardsPage (%s adapter)', (adapter) => {
     for (let i = 0; i < 4; i++) {
       fixture.detectChanges();
       TestBed.tick();
-      await vi.advanceTimersByTimeAsync(MOCK_LATENCY_MS);
+      await vi.advanceTimersByTimeAsync(FAKE_LATENCY_MS);
     }
     fixture.detectChanges();
   }
 
-  async function render(mode: MockMode = 'sample') {
+  async function render(mode: FakeMode = 'sample') {
     configure(mode);
     const fixture = TestBed.createComponent(AwardsPage);
     await settle(fixture);
@@ -65,7 +65,7 @@ describe.each(TEST_ADAPTERS)('AwardsPage (%s adapter)', (adapter) => {
     const goals = TestBed.inject(GoalRepository);
     for (const step of APPLICATION_STEPS) {
       const done = firstValueFrom(goals.completeNode(SAMPLE_GOAL_ID, step, 1));
-      await vi.advanceTimersByTimeAsync(MOCK_LATENCY_MS);
+      await vi.advanceTimersByTimeAsync(FAKE_LATENCY_MS);
       await done;
     }
   }

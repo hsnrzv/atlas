@@ -1,5 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { expectNoHorizontalOverflow } from './support/a11y';
+import { expect, stubConnections, test, type SeededPlan } from './support/atlas';
 import { pressTab } from './support/keyboard';
 
 /**
@@ -8,27 +9,31 @@ import { pressTab } from './support/keyboard';
  * spacing (1.4.12), a visible and unobscured focus indicator (2.4.7, 2.4.11), forced colours, reduced motion
  * (2.3.3) and touch targets (2.5.8, Figma page 13 asks for 44 px).
  */
-const GOAL = '/destinations/sample-goal-masters';
-const ROUTES = [
-  { path: '/welcome', mock: 'new' },
-  { path: '/welcome/setup', mock: 'new' },
-  { path: '/atlas', mock: 'sample' },
-  { path: '/destinations', mock: 'sample' },
-  { path: GOAL, mock: 'sample' },
-  { path: `${GOAL}/waypoints/sample-node-submit-application`, mock: 'sample' },
-  { path: `${GOAL}/steps/sample-node-draft-statement`, mock: 'sample' },
-  { path: '/waypoints', mock: 'sample' },
-  { path: '/steps', mock: 'sample' },
-  { path: '/journey', mock: 'sample' },
-  { path: '/connections', mock: 'sample' },
-  { path: '/awards', mock: 'sample' },
-  { path: '/dimensions', mock: 'sample' },
-  { path: '/dimensions/career', mock: 'sample' },
-  { path: '/settings', mock: 'sample' },
-  { path: '/settings/companion', mock: 'sample' },
-  { path: '/more', mock: 'sample' },
-  { path: '/no-such-area', mock: 'sample' },
-] as const;
+interface AuditedRoute {
+  path: string | ((plan: SeededPlan) => string);
+  name?: string;
+  onboarded?: false;
+}
+const ROUTES: readonly AuditedRoute[] = [
+  { path: '/welcome', onboarded: false },
+  { path: '/welcome/setup', onboarded: false },
+  { path: '/atlas' },
+  { path: '/destinations' },
+  { name: 'a Destination', path: (plan) => plan.goalPath },
+  { name: 'a Waypoint', path: (plan) => plan.waypoint('Submit application') },
+  { name: 'a Step', path: (plan) => plan.step('Draft personal statement') },
+  { path: '/waypoints' },
+  { path: '/steps' },
+  { path: '/journey' },
+  { path: '/connections' },
+  { path: '/awards' },
+  { path: '/dimensions' },
+  { path: '/dimensions/career' },
+  { path: '/settings' },
+  { path: '/settings/companion' },
+  { path: '/more' },
+  { path: '/no-such-area' },
+];
 
 /** Enough stops to pass the shell and reach the page content. */
 const MAX_TAB_STOPS = 40;
@@ -39,9 +44,12 @@ const TEXT_SPACING = `
   p { margin-bottom: 2em !important; }
 `;
 
-async function open(page: Page, path: string, mock: string): Promise<void> {
-  await page.goto(`${path}?mock=${mock}`);
+async function open(page: Page, plan: SeededPlan, route: AuditedRoute): Promise<void> {
+  await stubConnections(page, plan);
+  await page.goto(typeof route.path === 'string' ? route.path : route.path(plan));
   await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
+  // Check the loaded page, not its Loading state.
+  await page.waitForLoadState('networkidle');
 }
 
 /** Text that no longer fits its box and is cut off (not ellipsised or scrollable). */
@@ -138,12 +146,17 @@ async function tabThroughPage(page: Page): Promise<FocusStop[]> {
   return stops;
 }
 
-for (const { path, mock } of ROUTES) {
-  test.describe(`${path} accessibility`, () => {
-    test('reflows at 320 px and keeps text with WCAG text spacing', async ({ page }, testInfo) => {
+for (const route of ROUTES) {
+  test.describe(`${route.name ?? route.path} accessibility`, () => {
+    test.use({ onboarded: route.onboarded ?? true });
+
+    test('reflows at 320 px and keeps text with WCAG text spacing', async ({
+      page,
+      plan,
+    }, testInfo) => {
       test.skip(testInfo.project.name === 'mobile-chromium', 'The viewport is set explicitly.');
       await page.setViewportSize({ width: 320, height: 640 });
-      await open(page, path, mock);
+      await open(page, plan, route);
       await expectNoHorizontalOverflow(page);
 
       await page.addStyleTag({ content: TEXT_SPACING });
@@ -151,12 +164,12 @@ for (const { path, mock } of ROUTES) {
       expect(await clippedText(page)).toEqual([]);
     });
 
-    test('shows an unobscured focus indicator on every stop', async ({ page }, testInfo) => {
+    test('shows an unobscured focus indicator on every stop', async ({ page, plan }, testInfo) => {
       test.skip(
         testInfo.project.name === 'mobile-chromium',
         'Keyboard checks run at desktop size.',
       );
-      await open(page, path, mock);
+      await open(page, plan, route);
       const stops = await tabThroughPage(page);
       expect(stops.length).toBeGreaterThan(0);
       const hidden = stops.filter((stop) => !stop.visible).map((stop) => stop.name);
@@ -165,22 +178,22 @@ for (const { path, mock } of ROUTES) {
       expect(obscured, 'stops covered by other content').toEqual([]);
     });
 
-    test('keeps focus visible in forced colours', async ({ page, browserName }, testInfo) => {
+    test('keeps focus visible in forced colours', async ({ page, plan, browserName }, testInfo) => {
       test.skip(
         browserName !== 'chromium' || testInfo.project.name === 'mobile-chromium',
         'Only Chromium emulates forced colours.',
       );
       await page.emulateMedia({ forcedColors: 'active' });
-      await open(page, path, mock);
+      await open(page, plan, route);
       const stops = await tabThroughPage(page);
       expect(stops.length).toBeGreaterThan(0);
       const withoutOutline = stops.filter((stop) => !stop.outline).map((stop) => stop.name);
       expect(withoutOutline, 'stops without an outline').toEqual([]);
     });
 
-    test('stops motion when reduced motion is requested', async ({ page }) => {
+    test('stops motion when reduced motion is requested', async ({ page, plan }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
-      await open(page, path, mock);
+      await open(page, plan, route);
       await expect
         .poll(() =>
           page.evaluate(
@@ -192,21 +205,29 @@ for (const { path, mock } of ROUTES) {
         .toBe(0);
     });
 
-    test('gives touch targets at least 44 px', async ({ page }, testInfo) => {
+    test('gives touch targets at least 44 px', async ({ page, plan }, testInfo) => {
       test.skip(testInfo.project.name !== 'mobile-chromium', 'Touch targets are a mobile check.');
-      await open(page, path, mock);
-      const small = await page.evaluate(() =>
-        [
+      await open(page, plan, route);
+      const small = await page.evaluate(() => {
+        // A stretched link's `::after` covers its positioned container, which is then the touch target.
+        const target = (element: HTMLElement) => {
+          const after = getComputedStyle(element, '::after');
+          const container = element.offsetParent;
+          return after.content !== 'none' && after.position === 'absolute' && container
+            ? container.getBoundingClientRect()
+            : element.getBoundingClientRect();
+        };
+        return [
           ...document.querySelectorAll<HTMLElement>(
             'a[href], button, input, select, textarea, [role="button"], [role="link"], [role="tab"], [role="radio"], [role="checkbox"], [role="switch"], [tabindex="0"]',
           ),
         ]
           .filter((element) => {
-            const rect = element.getBoundingClientRect();
+            const rect = target(element);
             if (rect.width === 0 || rect.height === 0) return false;
             if (element.closest('.atlas-visually-hidden, .atlas-skip-link')) return false;
-            // Links inside running text are exempt (2.5.8 "inline").
-            if (element.tagName === 'A' && element.closest('p, li > span')) return false;
+            // Links inside running text or a line of facts are exempt (2.5.8 "inline").
+            if (element.tagName === 'A' && element.closest('p, li > span, dd')) return false;
             // Native inputs inside a Material form field or toggle use the larger field as the target.
             if (
               element.closest(
@@ -217,11 +238,11 @@ for (const { path, mock } of ROUTES) {
             return rect.width < 43.5 || rect.height < 43.5;
           })
           .map((element) => {
-            const rect = element.getBoundingClientRect();
+            const rect = target(element);
             const name = element.getAttribute('aria-label') ?? element.textContent?.trim();
             return `${element.tagName.toLowerCase()} "${name?.slice(0, 30)}" ${Math.round(rect.width)}×${Math.round(rect.height)}`;
-          }),
-      );
+          });
+      });
       expect(small).toEqual([]);
     });
   });

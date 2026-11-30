@@ -24,7 +24,7 @@ export class DimensionsPage {
 
   protected readonly vm = computed(() => {
     const value = this.store.value();
-    return value ? toDimensionsVm(value, this.locale, this.store.sample) : null;
+    return value ? toDimensionsVm(value, this.locale) : null;
   });
 
   constructor() {

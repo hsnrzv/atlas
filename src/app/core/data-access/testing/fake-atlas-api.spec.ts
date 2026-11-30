@@ -2,8 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { AtlasDataError } from '../data-error';
 import { AtlasApi } from '../http/atlas-api';
-import { MOCK_LATENCY_MS } from '../mock/mock-responder';
-import { SAMPLE_GOAL_ID, SAMPLE_NODE_IDS as N } from '../mock/sample-plan';
+import { FAKE_LATENCY_MS } from './in-memory/fake-responder';
+import { SAMPLE_GOAL_ID, SAMPLE_NODE_IDS as N } from './in-memory/fixture-plan';
 import { FakeAtlasApi, providePlanTesting } from './plan-testing';
 
 describe('FakeAtlasApi', () => {
@@ -19,7 +19,7 @@ describe('FakeAtlasApi', () => {
       (error: unknown) => ({ error }),
     );
     for (let i = 0; i < 6; i++) {
-      await vi.advanceTimersByTimeAsync(MOCK_LATENCY_MS);
+      await vi.advanceTimersByTimeAsync(FAKE_LATENCY_MS);
     }
     const result = await settled;
     if ('error' in result) {

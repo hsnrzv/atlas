@@ -2,9 +2,9 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { GoalPlanStore } from '../../core/data-access/goal-plan.store';
 import {
-  MOCK_LATENCY_MS,
+  FAKE_LATENCY_MS,
   providePlanTesting,
-  type MockMode,
+  type FakeMode,
 } from '../../core/data-access/testing/plan-testing';
 import { PlanEditor } from '../../core/plan/plan-editor';
 import { WaypointsPage } from './waypoints-page';
@@ -16,7 +16,7 @@ describe('WaypointsPage', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  async function render(mode: MockMode = 'sample', destination?: string) {
+  async function render(mode: FakeMode = 'sample', destination?: string) {
     TestBed.configureTestingModule({
       providers: [provideRouter([]), ...providePlanTesting(mode), GoalPlanStore, PlanEditor],
     });
@@ -25,7 +25,7 @@ describe('WaypointsPage', () => {
     fixture.detectChanges();
     for (let i = 0; i < 5; i++) {
       TestBed.tick();
-      await vi.advanceTimersByTimeAsync(MOCK_LATENCY_MS);
+      await vi.advanceTimersByTimeAsync(FAKE_LATENCY_MS);
     }
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;

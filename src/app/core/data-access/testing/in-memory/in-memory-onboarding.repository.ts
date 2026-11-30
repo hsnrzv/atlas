@@ -1,24 +1,22 @@
 import { inject, Injectable } from '@angular/core';
 import type { Observable } from 'rxjs';
-import type { Onboarding, OnboardingAreas, OnboardingStep } from '../../models/onboarding';
-import { OnboardingRepository } from '../ports/onboarding.repository';
-import { mockRead, mockWrite } from './mock-io';
-import { MockPlanState } from './mock-plan-state';
-import { MockResponder } from './mock-responder';
-import { ATLAS_MOCK_SENTINEL } from './sentinel';
+import type { Onboarding, OnboardingAreas, OnboardingStep } from '../../../models/onboarding';
+import { OnboardingRepository } from '../../ports/onboarding.repository';
+import { fakeRead, fakeWrite } from './in-memory-io';
+import { InMemoryPlanState } from './in-memory-plan-state';
+import { FakeResponder } from './fake-responder';
 
 /** Fixed completion time of the sample user's onboarding. */
 const SAMPLE_ONBOARDED_AT = '2026-11-01T08:30:00Z';
 
 /**
- * Dev-only onboarding adapter (F3-4, API-CONTRACT §9.3). `?mock=new` starts a first visit (Flow A); every other
+ * Spec-only onboarding fake (F3-4, API-CONTRACT §9.3). `FAKE_MODE` `new` starts a first visit (Flow A); every other
  * mode is a user who finished setup. Never referenced by production builds.
  */
 @Injectable({ providedIn: 'root' })
-export class MockOnboardingRepository extends OnboardingRepository {
-  readonly source = ATLAS_MOCK_SENTINEL;
-  private readonly responder = inject(MockResponder);
-  private readonly state = inject(MockPlanState);
+export class InMemoryOnboardingRepository extends OnboardingRepository {
+  private readonly responder = inject(FakeResponder);
+  private readonly state = inject(InMemoryPlanState);
   private current: Onboarding =
     this.responder.mode === 'new'
       ? {
@@ -35,11 +33,11 @@ export class MockOnboardingRepository extends OnboardingRepository {
   areas: OnboardingAreas | null = null;
 
   onboarding(): Observable<Onboarding> {
-    return mockRead(this.responder, 'onboarding', () => this.current);
+    return fakeRead(this.responder, 'onboarding', () => this.current);
   }
 
   saveAreas(areas: OnboardingAreas | null): Observable<Onboarding> {
-    return mockWrite(this.responder, this.state, () => {
+    return fakeWrite(this.responder, this.state, () => {
       this.areas = areas;
       return this.set({
         status: this.current.status === 'COMPLETED' ? 'COMPLETED' : 'IN_PROGRESS',
@@ -49,7 +47,7 @@ export class MockOnboardingRepository extends OnboardingRepository {
   }
 
   complete(): Observable<Onboarding> {
-    return mockWrite(this.responder, this.state, () =>
+    return fakeWrite(this.responder, this.state, () =>
       this.set({
         status: 'COMPLETED',
         steps: this.current.steps.map((step): OnboardingStep =>
@@ -61,7 +59,7 @@ export class MockOnboardingRepository extends OnboardingRepository {
   }
 
   reopen(): Observable<Onboarding> {
-    return mockWrite(this.responder, this.state, () =>
+    return fakeWrite(this.responder, this.state, () =>
       this.set({ status: 'IN_PROGRESS', completedAt: null }),
     );
   }

@@ -45,7 +45,7 @@ export class AwardsPage {
   protected readonly redeeming = signal<string | null>(null);
   protected readonly vm = computed(() => {
     const value = this.store.value();
-    return value ? toAwardsVm(value, this.locale, this.store.sample) : null;
+    return value ? toAwardsVm(value, this.locale) : null;
   });
   protected readonly companionMode = computed(() => {
     const mode = this.companion.mode();
