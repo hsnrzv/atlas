@@ -28,7 +28,7 @@ flowchart TB
   subgraph azure["② Microsoft Azure · free account → pay-as-you-go · Germany West Central (proposed)"]
     dns["Azure DNS<br/>public zone (domain <i>Open</i>)<br/>private zone for PostgreSQL"]
     mon["Azure Monitor · Cost Management<br/>metric alerts · budgets<br/>Defender CSPM (free)"]
-    subgraph k8s["③ Kubernetes: k3s, one Azure VM per stage · test B2als_v2 (rg-atlas-test) · prod B2as_v2 (rg-atlas)"]
+    subgraph k8s["③ Kubernetes: k3s, one Azure VM per stage · test B2ls_v2 (rg-atlas-test) · prod B2as_v2 (rg-atlas)"]
       ingress["Traefik Ingress (bundled with k3s)<br/>TLS termination · path routing<br/>acts as the API gateway"]
       certm["cert-manager<br/>Let's Encrypt certificates"]
       subgraph ns["Namespace atlas-test (test cluster) / atlas-prod (prod cluster)<br/>PSA restricted · NetworkPolicies · non-root · read-only rootfs"]
@@ -144,7 +144,7 @@ versions and licences).
 | Local stack         | Docker Compose: PostgreSQL 18.6-alpine, backend, frontend, nginx 1.30 edge proxy                                                                                    | n/a             | In place                             |
 | Registry            | GHCR `ghcr.io/hsnrzv/atlas-{frontend,backend}`; build once, promote the digest through bump PRs (GitHub App)                                                        | n/a             | Planned (Phase 2)                    |
 | Cloud               | Microsoft Azure: free account, upgraded to pay-as-you-go within 30 days; budgets and alerts. Region Germany West Central                                            | n/a             | Accepted (ADR-0009); region Proposed |
-| Compute             | k3s, one Azure VM per stage (ADR-0011): test Standard_B2als_v2 (4 GiB), prod Standard_B2as_v2 (8 GiB)                                                               | k3s 1.37.2      | Accepted (ADR-0003)                  |
+| Compute             | k3s, one Azure VM per stage (ADR-0011): test Standard_B2ls_v2 (4 GiB), prod Standard_B2as_v2 (8 GiB)                                                                | k3s 1.37.2      | Accepted (ADR-0003)                  |
 | Ingress and gateway | Traefik bundled with k3s: TLS, `/api` → backend, `/` → frontend. No separate API gateway product                                                                    | k3s-bundled     | Proposed                             |
 | TLS and DNS         | cert-manager + Let's Encrypt, DNS-01 challenge via an Azure DNS public zone; Azure Private DNS zone for PostgreSQL                                                  | n/a             | Accepted (ADR-0009); domain Open     |
 | Database            | Azure Database for PostgreSQL Flexible Server, one per stage (ADR-0011): test B1ms (`atlas_test`), prod B2s (`atlas_prod`); private access, point-in-time restore   | PostgreSQL 18   | Accepted (ADR-0004)                  |
@@ -177,7 +177,7 @@ guardrails, is `atlas-infra` ADR-0009 (`docs/adr/0009-azure-services-and-free-ti
 
 | Item                                     | Phase    | EUR (excl. VAT)                               |
 | ---------------------------------------- | -------- | --------------------------------------------- |
-| Test VM Standard_B2als_v2 (k3s node)     | 3        | 28.32 / month                                 |
+| Test VM Standard_B2ls_v2 (k3s node)      | 3        | 31.97 / month                                 |
 | Prod VM Standard_B2as_v2 (k3s node)      | 9        | 56.65 / month                                 |
 | Static public IPv4 (one per stage)       | 3, 9     | 3.29 / month each                             |
 | Azure DNS public zone + Private DNS zone | 3, 9     | 0.90 / month per stage + queries              |
@@ -195,8 +195,8 @@ guardrails, is `atlas-infra` ADR-0009 (`docs/adr/0009-azure-services-and-free-ti
 path), the free 1 GiB VMs (too small for k3s), Load Balancer, API Management (Traefik is the gateway), Container
 Registry (GHCR), Azure AD B2C (closed to new customers), other databases, messaging, AI and DevOps services.
 
-**Expected monthly cost** (EUR, excl. VAT, ADR-0011; test and prod are separate Azure environments): test ≈ 33 in
-year 1 and ≈ 60 after it; prod (from Phase 9) ≈ 117 and ≈ 127. One budget per resource group: test 40 €, prod 140 €,
+**Expected monthly cost** (EUR, excl. VAT, ADR-0011; test and prod are separate Azure environments): test ≈ 36 in
+year 1 and ≈ 64 after it; prod (from Phase 9) ≈ 117 and ≈ 127. One budget per resource group: test 40 €, prod 140 €,
 raised to 72 € and 155 € when the free year ends.
 
 ## Runtime contract
