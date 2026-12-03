@@ -52,3 +52,4 @@ Thumbs.db
 
 # Backend checked out by .github/actions/local-backend in CI
 /.atlas-backend
+/.npmrc
