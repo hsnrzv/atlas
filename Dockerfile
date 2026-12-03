@@ -19,11 +19,11 @@ LABEL org.opencontainers.image.title="atlas-frontend" \
       org.opencontainers.image.source="https://github.com/hsnrzv/atlas"
 
 # Pull Alpine security fixes released after the base image was published (Trivy gate). CI passes the workflow run
-# id as APK_UPGRADE_KEY so the build cache never serves a stale upgrade layer; the publish job reuses the same key
+# id as APK_UPGRADE_RUN so the build cache never serves a stale upgrade layer; the publish job reuses the same value
 # and therefore the exact layer the image job scanned.
-ARG APK_UPGRADE_KEY=local
+ARG APK_UPGRADE_RUN=local
 USER root
-RUN echo "apk upgrade key: ${APK_UPGRADE_KEY}" && apk upgrade --no-cache
+RUN echo "apk upgrade run: ${APK_UPGRADE_RUN}" && apk upgrade --no-cache
 USER 101
 
 COPY nginx/default.conf /etc/nginx/conf.d/default.conf
