@@ -134,7 +134,9 @@ each repository plan.
 F4-1 → F4-6 → test-stage e2e. **Blocking risk (backend R-2):** "e2e on test" needs authentication. The IdP is decided
 (Microsoft Entra External ID, 2026-11-12), but its integration is planned for Phase 9. Either set up the External ID
 tenant and the resource-server configuration before Phase 4 test-stage e2e, or keep test non-public (allow-listed)
-until Phase 9. Never enable the development identity outside `local`.
+until Phase 9. Never enable the development identity outside `local`. **Decided 2026-12-03:** test stays allow-listed
+and e2e uses the test-only client `atlas-e2e-test` (client credentials); `npm run e2e:test-stage`
+(`playwright.test-stage.config.ts`) sends its token from an allow-listed machine.
 
 ## 4. Open decisions (consolidated)
 
