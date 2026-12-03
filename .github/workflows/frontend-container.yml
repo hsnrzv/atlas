@@ -74,6 +74,7 @@ jobs:
           tags: ${{ env.IMAGE }}
           build-args: |
             REVISION=${{ github.sha }}
+            APK_UPGRADE_KEY=${{ github.run_id }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -166,8 +167,9 @@ jobs:
             exit 1
           fi
 
-      # Same Dockerfile and layer cache as the image job, which smoke-tested and scanned this commit; the build args
-      # only set the OCI labels in the last layer.
+      # Same Dockerfile and layer cache as the image job, which smoke-tested and scanned this commit. APK_UPGRADE_KEY
+      # matches the image job (same run), so the apk upgrade layer is reused; the other build args only set the OCI
+      # labels in the last layer.
       - name: Build and push (provenance + SBOM attestations)
         id: push
         uses: docker/build-push-action@v7
@@ -179,6 +181,7 @@ jobs:
             VERSION=${{ steps.meta.outputs.tag }}
             REVISION=${{ github.sha }}
             CREATED=${{ steps.meta.outputs.created }}
+            APK_UPGRADE_KEY=${{ github.run_id }}
           provenance: mode=max
           sbom: true
           cache-from: type=gha
