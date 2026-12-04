@@ -204,7 +204,7 @@ five goal statuses with archive → `ARCHIVED`, nullable progress, reopen → `I
 | F2-12 | GHCR publishing and `atlas-infra` bump PRs                           | done 2026-11-27: `frontend-container` gains `publish` (immutable `main-<12-char sha>` tag, refuses overwrites, provenance `mode=max` and SBOM attestations, Trivy scan of the pushed digest, `packages: write` only there) and `bump-infra-dev` (GitHub App token, PR `chore/bump-frontend-dev` setting `newTag` + `digest` in `atlas-infra` `environments/dev`, auto-merge once `manifests-ci` passes), mirroring the backend BE-2.4 jobs; OCI version/revision/created labels in the Dockerfile. Verified 2026-11-27: the first run on `main` published `main-14311115909a` and `atlas-infra` #8 auto-merged |
 
 **Gate 9 status (2026-11-17):** not met. F4-3, F4-5, F4-7 and F2-11 are done; F2-12 is done 2026-11-27 (images
-published to GHCR, dev bump PRs, `test` bump PRs since 2026-11-30). F4-6 is done 2026-11-30. F4-4 waits for `/connections` (backend phase 6) and the OpenAPI snapshot. The `auth` flag stays off until
+published to GHCR, dev bump PRs, `test` bump PRs since 2026-11-30). F4-6 is done 2026-11-30; the test-stage run (`npm run e2e:test-stage`, backend R-2 decided 2026-12-03) waits for the e2e client registration. F4-4 waits for `/connections` (backend phase 6) and the OpenAPI snapshot. The `auth` flag stays off until
 the backend's BFF login exists (FQ-22).
 
 **Gate 9:** repo phase-4 gate (no demo-only data against the real backend; e2e green on the test stage). Store release stays

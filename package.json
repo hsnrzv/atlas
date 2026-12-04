@@ -14,6 +14,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "e2e": "playwright test",
+    "e2e:test-stage": "playwright test -c playwright.test-stage.config.ts",
     "e2e:performance": "ng build && playwright test -c playwright.performance.config.ts",
     "e2e:visual": "playwright test -c playwright.visual.config.ts",
     "e2e:visual:start": "node scripts/visual-server.mjs start",

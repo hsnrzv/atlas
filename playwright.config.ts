@@ -9,9 +9,9 @@ const BASE_URL = `http://localhost:${PORT}`;
  */
 export default defineConfig({
   testDir: './e2e',
-  // Screenshot comparisons and performance budgets have their own configs (playwright.visual.config.ts,
-  // playwright.performance.config.ts).
-  testIgnore: ['**/visual/**', '**/performance/**'],
+  // Screenshot comparisons, performance budgets and the deployed test stage have their own configs
+  // (playwright.visual.config.ts, playwright.performance.config.ts, playwright.test-stage.config.ts).
+  testIgnore: ['**/visual/**', '**/performance/**', '**/test-stage/**'],
   fullyParallel: true,
   forbidOnly: !!process.env['CI'],
   retries: process.env['CI'] ? 1 : 0,
