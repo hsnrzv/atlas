@@ -47,12 +47,12 @@ test('the backend accepts the e2e token through the Ingress', async ({ request }
   expect(profile.headers()['content-type']).toContain('application/json');
 });
 
-test('a request without a token is rejected', async ({ playwright, baseURL }) => {
-  const anonymous = await playwright.request.newContext({ baseURL });
-  const response = await anonymous.get(`${API}/profile`);
-  expect(response.status()).toBe(401);
-  expect(response.headers()['content-type']).toContain('application/problem+json');
-  await anonymous.dispose();
+test('a request without a token is rejected', async ({ baseURL }) => {
+  // Node's fetch, not playwright.request.newContext(): contexts created in a test inherit the config's
+  // extraHTTPHeaders and would send the token.
+  const response = await fetch(new URL(`${API}/profile`, baseURL));
+  expect(response.status).toBe(401);
+  expect(response.headers.get('content-type')).toContain('application/problem+json');
 });
 
 test('a Destination created through the API opens in the app', async ({ page, request }) => {
