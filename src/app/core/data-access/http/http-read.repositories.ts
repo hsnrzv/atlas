@@ -3,8 +3,6 @@ import { map, type Observable, switchMap } from 'rxjs';
 import type { AwardItem, Awards } from '../../models/awards';
 import type { GoalConnection } from '../../models/connection';
 import type { Dashboard } from '../../models/dashboard';
-import type { Goal } from '../../models/goal';
-import type { GoalNode } from '../../models/goal-node';
 import type { Onboarding, OnboardingAreas } from '../../models/onboarding';
 import type { Timeline, TimelineQuery } from '../../models/timeline';
 import { AwardRepository } from '../ports/award.repository';
@@ -12,7 +10,7 @@ import { ConnectionRepository } from '../ports/connection.repository';
 import { DashboardRepository } from '../ports/dashboard.repository';
 import { OnboardingRepository } from '../ports/onboarding.repository';
 import { TimelineRepository } from '../ports/timeline.repository';
-import type { OnboardingStepRequest, RewardResponse } from './api-types';
+import type { ApiQuery, ApiResponse, OnboardingStepRequest } from './api-types';
 import { AtlasApi } from './atlas-api';
 
 /** `GET /api/v1/dashboard` (F4-1). */
@@ -21,7 +19,7 @@ export class HttpDashboardRepository extends DashboardRepository {
   private readonly api = inject(AtlasApi);
 
   dashboard(): Observable<Dashboard> {
-    return this.api.get<Dashboard>(['dashboard']);
+    return this.api.get<ApiResponse<'Dashboard'>>(['dashboard']);
   }
 }
 
@@ -31,11 +29,15 @@ export class HttpTimelineRepository extends TimelineRepository {
   private readonly api = inject(AtlasApi);
 
   timeline(query: TimelineQuery = {}): Observable<Timeline> {
-    return this.api.get<Timeline>(['timeline'], { ...query });
+    const params: ApiQuery<'getTimeline'> = { ...query };
+    return this.api.get<ApiResponse<'Timeline'>>(['timeline'], params);
   }
 }
 
-/** Proposed `GET /api/v1/connections` (FQ-15, deferred to backend Phase 6). */
+/**
+ * Proposed `GET /api/v1/connections` (FQ-15, deferred to backend Phase 6). Not in the OpenAPI snapshot yet, so the
+ * response is typed with the domain model until the backend publishes it.
+ */
 @Injectable({ providedIn: 'root' })
 export class HttpConnectionRepository extends ConnectionRepository {
   private readonly api = inject(AtlasApi);
@@ -51,7 +53,7 @@ export class HttpAwardRepository extends AwardRepository {
   private readonly api = inject(AtlasApi);
 
   awards(): Observable<Awards> {
-    return this.api.get<Awards>(['rewards']);
+    return this.api.get<ApiResponse<'RewardOverview'>>(['rewards']);
   }
 
   /**
@@ -62,9 +64,11 @@ export class HttpAwardRepository extends AwardRepository {
     const owner = reward.nodeId
       ? ['goals', reward.goalId, 'nodes', reward.nodeId]
       : ['goals', reward.goalId];
-    return this.api.get<Goal | GoalNode>(owner).pipe(
+    return this.api.get<ApiResponse<'Goal'> | ApiResponse<'GoalNode'>>(owner).pipe(
       switchMap(({ version }) =>
-        this.api.post<RewardResponse>([...owner, 'reward', 'redeem'], null, { version }),
+        this.api.post<ApiResponse<'RewardResponse'>>([...owner, 'reward', 'redeem'], null, {
+          version,
+        }),
       ),
       map((result) => ({
         ...reward,
@@ -83,21 +87,21 @@ export class HttpOnboardingRepository extends OnboardingRepository {
   private readonly api = inject(AtlasApi);
 
   onboarding(): Observable<Onboarding> {
-    return this.api.get<Onboarding>(['onboarding']);
+    return this.api.get<ApiResponse<'Onboarding'>>(['onboarding']);
   }
 
   saveAreas(areas: OnboardingAreas | null): Observable<Onboarding> {
     const body: OnboardingStepRequest = areas
       ? { status: 'COMPLETED', payload: { areaKeys: areas.areaKeys } }
       : { status: 'SKIPPED', payload: null };
-    return this.api.put<Onboarding>(['onboarding', 'steps', 'areas'], body);
+    return this.api.put<ApiResponse<'Onboarding'>>(['onboarding', 'steps', 'areas'], body);
   }
 
   complete(): Observable<Onboarding> {
-    return this.api.post<Onboarding>(['onboarding', 'complete'], null);
+    return this.api.post<ApiResponse<'Onboarding'>>(['onboarding', 'complete'], null);
   }
 
   reopen(): Observable<Onboarding> {
-    return this.api.post<Onboarding>(['onboarding', 'reopen'], null);
+    return this.api.post<ApiResponse<'Onboarding'>>(['onboarding', 'reopen'], null);
   }
 }

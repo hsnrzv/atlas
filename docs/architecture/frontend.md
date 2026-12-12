@@ -68,7 +68,7 @@ src/app/
                        plan-links (UI routes for a Goal or GoalNode)
     data-access/
       ports/           goal, dashboard, timeline, connection, award, onboarding repositories, …
-      http/            http-goal.repository.ts, problem-details.ts, interceptors
+      http/            http-goal.repository.ts, api-types.ts (generated wire types, §6.6), problem-details.ts, interceptors
       read-model.ts                      readModel(): loading / empty / ready / error signals for read-only pages
       testing/         spec-only: plan-testing.ts, FakeAtlasApi, in-memory/ fakes (FAKE_MODE, fixture plan) (§6.2)
       goal-plan.store.ts                 one Destination's plan; shared by the Destination, Waypoint and Step pages
@@ -159,8 +159,8 @@ precision }`, `Money { amount: string, currency }`, statuses and link types as s
   `HttpDashboardRepository`, `HttpTimelineRepository`, `HttpConnectionRepository`, `HttpAwardRepository` and
   `HttpOnboardingRepository`. They call `AtlasApi`, which builds URLs under `API_BASE_URL` (`/api/v1`, same origin),
   follows paginated collections (`page`, `size=100`), sends `If-Match: "<version>"` on versioned writes and an
-  `Idempotency-Key` on creates and completions. Request bodies are hand-written in `http/api-types.ts` from the draft
-  API-CONTRACT until F3-5 generates them from the OpenAPI snapshot.
+  `Idempotency-Key` on creates and completions. Request bodies, queries and responses are typed with the wire types
+  generated from the backend's OpenAPI snapshot (F3-5, §6.6).
 - `provideAtlasData()` registers the HTTP adapters from `core/data-access/data-source.ts` in every build
   (development, production, the native shells). `ng serve` forwards `/api` to the backend on `localhost:8080` through
   `proxy.conf.json`; `scripts/serve-static.mjs` does the same for a production build (`ATLAS_API_URL`).
@@ -235,6 +235,37 @@ none for creates, dependencies and onboarding steps. `GET …/notes?nodeId=` fil
 the server returns all notes of the goal and the client keeps the Destination's own notes (`nodeId: null`). No
 correlation-ID header (the backend accepts W3C `traceparent` later). Goal `progress` may be `null` (nothing to
 measure); the UI then draws an empty bar without an "n of m" detail, as it already did for nodes.
+
+### 6.6 Generated wire types and contract drift (F3-5)
+
+PLAN-FRONTEND D3: the frontend generates **types only** and keeps the thin hand-written `AtlasApi` and adapters.
+
+- `api/openapi.json` is a verbatim copy of atlas-microservices `docs/api/openapi.json` (OpenAPI 3.1, kept equal to the
+  served document by the backend's `OpenApiSnapshotIT`). `openapi-typescript` (MIT, dev only) turns it into
+  `core/data-access/http/api-schema.generated.ts` through `scripts/api/openapi-types.mjs`. Never edit the generated
+  file.
+- `http/api-types.ts` is the only entry point: request bodies (`GoalWriteRequest`, `NodeCreateRequest`, …) are the
+  generated schemas, `ApiQuery<'operationId'>` types query parameters and `ApiResponse<'Schema'>` types responses. The
+  adapters request `ApiResponse<…>` and return it as the domain model, so a contract change the models cannot absorb
+  fails `tsc` inside `http/`. Nothing outside `http/` imports the wire types; the models in `core/models` stay
+  hand-written (UI vocabulary in comments, narrower unions).
+- One accepted gap (API-CONTRACT §11.1): the contract allows goals without a Life Dimension (`primaryAreaKey` and the
+  `areaKey` of timeline and reward items may be `null`). Atlas always sends one and has no design for a Destination
+  without a Life Dimension, so `ApiResponse` narrows these two keys to non-null; the view models fall back to Career
+  when one is missing. Showing such goals properly needs a design decision first.
+- `GET /connections` is not in the snapshot (FQ-15, backend Phase 6); `HttpConnectionRepository` stays typed with the
+  domain model until it is.
+
+| Command                    | What                                                                                                        |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `npm run api:sync [file]`  | copy the backend snapshot (default `../atlas-microservices/docs/api/openapi.json`) and regenerate the types |
+| `npm run api:types`        | regenerate the types from `api/openapi.json` (after a generator or Prettier update)                         |
+| `npm run api:check`        | fail when the generated types are stale or hand-edited (part of `npm run verify`)                           |
+| `npm run api:drift [file]` | fail when `api/openapi.json` differs from the backend snapshot; lists the changed paths and schemas         |
+
+CI (`frontend-ci`, job "API contract") runs `api:check`, then checks out `docs/api/openapi.json` from backend `main`,
+the backend the browser suites run against, and runs `api:drift`. A backend contract change therefore turns the
+frontend CI red until a frontend PR runs `npm run api:sync`, fixes what the new types break and commits both files.
 
 ## 7. State
 
@@ -438,7 +469,7 @@ WCAG 2.2 AA is a release gate:
 | E2E       | Playwright (Chromium, Pixel 7 Chromium, Firefox, WebKit)   | Figma flows A–H against the local-stage backend, 390/768/1440, dark and light, keyboard only, axe, WCAG checks                                                  |
 | Visual    | Playwright screenshots in a Linux container                | `/_design` and 11 key pages at 390 and 1440 px in both themes, against baselines                                                                                |
 | Perf      | Playwright with CDP throttling                             | LCP, TBT and CLS budgets of 10 key pages on a mid-range phone profile                                                                                           |
-| Contract  | F3-5 OpenAPI snapshot diff                                 | models match the backend contract                                                                                                                               |
+| Contract  | `tsc` on generated types, `api:check`, `api:drift` (F3-5)  | the adapters' bodies, queries and responses match the backend's OpenAPI snapshot; the snapshot copy matches backend `main` (§6.6)                               |
 
 The browser suites (e2e, visual, performance) need the backend running on the local stage (§6.2); CI starts it with
 `.github/actions/local-backend`. `e2e/support/atlas.ts` gives every test its own owner through `X-Atlas-Dev-User`,

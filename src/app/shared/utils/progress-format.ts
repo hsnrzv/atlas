@@ -6,7 +6,7 @@ export const percentValue = (progress: Progress | null | undefined): number =>
 
 /** "2 of 10", from the backend's counted and total weight. */
 export const progressDetail = (progress: Progress | null | undefined): string | undefined =>
-  progress?.countedWeight !== undefined && progress.totalWeight !== undefined
+  progress?.countedWeight != null && progress.totalWeight != null
     ? `${progress.countedWeight} of ${progress.totalWeight}`
     : undefined;
 

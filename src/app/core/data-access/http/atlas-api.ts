@@ -3,16 +3,12 @@ import { Injectable, inject } from '@angular/core';
 import { EMPTY, Observable, defer, expand, map, reduce, tap } from 'rxjs';
 import { AtlasDataError } from '../data-error';
 import { API_BASE_URL, apiUrl } from './api-config';
+import type { PageMetadata } from './api-types';
 
 /** A paginated collection (API-CONTRACT §6). */
 export interface Page<T> {
   readonly content: readonly T[];
-  readonly page: {
-    readonly size: number;
-    readonly number: number;
-    readonly totalElements: number;
-    readonly totalPages: number;
-  };
+  readonly page: PageMetadata;
 }
 
 export type QueryValue = string | number | boolean | readonly (string | number | boolean)[];
