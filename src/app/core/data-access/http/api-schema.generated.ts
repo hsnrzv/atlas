@@ -31,7 +31,7 @@ export interface paths {
     /** The owner's goals; archived goals only with status=ARCHIVED (FQ-8) */
     readonly get: operations['listGoals'];
     readonly put?: never;
-    /** Create a goal (only the title is required) */
+    /** Create a goal (only the title and the primary Life Dimension are required) */
     readonly post: operations['createGoal'];
     readonly delete?: never;
     readonly options?: never;
@@ -601,9 +601,9 @@ export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
     readonly AchievedWaypoint: {
-      /** @enum {string|null} */
+      /** @enum {string} */
       readonly areaKey:
-        'CAREER' | 'FINANCE' | 'HEALTH' | 'LOVE' | 'PASSION' | 'FRIENDSHIP' | 'FAMILY' | null;
+        'CAREER' | 'FINANCE' | 'HEALTH' | 'LOVE' | 'PASSION' | 'FRIENDSHIP' | 'FAMILY';
       /** Format: date-time */
       readonly completedAt: string | null;
       /** Format: uuid */
@@ -648,9 +648,9 @@ export interface components {
       readonly id: string;
       readonly keyDates: readonly components['schemas']['KeyDate'][];
       readonly nextNode: components['schemas']['DashboardNextNode'] | null;
-      /** @enum {string|null} */
+      /** @enum {string} */
       readonly primaryAreaKey:
-        'CAREER' | 'FINANCE' | 'HEALTH' | 'LOVE' | 'PASSION' | 'FRIENDSHIP' | 'FAMILY' | null;
+        'CAREER' | 'FINANCE' | 'HEALTH' | 'LOVE' | 'PASSION' | 'FRIENDSHIP' | 'FAMILY';
       readonly progress: components['schemas']['Progress'] | null;
       readonly reward: components['schemas']['GoalReward'] | null;
       readonly targetDate: components['schemas']['PlannedDate'] | null;
@@ -715,9 +715,9 @@ export interface components {
       readonly manualProgressPercent: string | null;
       readonly nextAvailableNode: components['schemas']['GoalNodeRef'] | null;
       readonly outcome: string | null;
-      /** @enum {string|null} */
+      /** @enum {string} */
       readonly primaryAreaKey:
-        'CAREER' | 'FINANCE' | 'HEALTH' | 'LOVE' | 'PASSION' | 'FRIENDSHIP' | 'FAMILY' | null;
+        'CAREER' | 'FINANCE' | 'HEALTH' | 'LOVE' | 'PASSION' | 'FRIENDSHIP' | 'FAMILY';
       /** @enum {string|null} */
       readonly priority: 'LOW' | 'MEDIUM' | 'HIGH' | null;
       readonly progress: components['schemas']['Progress'] | null;
@@ -759,9 +759,12 @@ export interface components {
        */
       readonly manualProgressPercent?: string | null;
       readonly outcome?: string | null;
-      /** @enum {string|null} */
-      readonly primaryAreaKey?:
-        'CAREER' | 'FINANCE' | 'HEALTH' | 'LOVE' | 'PASSION' | 'FRIENDSHIP' | 'FAMILY' | null;
+      /**
+       * @example CAREER
+       * @enum {string}
+       */
+      readonly primaryAreaKey:
+        'CAREER' | 'FINANCE' | 'HEALTH' | 'LOVE' | 'PASSION' | 'FRIENDSHIP' | 'FAMILY';
       /** @enum {string|null} */
       readonly priority?: 'LOW' | 'MEDIUM' | 'HIGH' | null;
       /**
@@ -904,9 +907,9 @@ export interface components {
        */
       readonly manualProgressPercent?: string | null;
       readonly outcome?: string | null;
-      /** @enum {string|null} */
+      /** @enum {string} */
       readonly primaryAreaKey?:
-        'CAREER' | 'FINANCE' | 'HEALTH' | 'LOVE' | 'PASSION' | 'FRIENDSHIP' | 'FAMILY' | null;
+        'CAREER' | 'FINANCE' | 'HEALTH' | 'LOVE' | 'PASSION' | 'FRIENDSHIP' | 'FAMILY';
       /** @enum {string|null} */
       readonly priority?: 'LOW' | 'MEDIUM' | 'HIGH' | null;
       /** @enum {string} */
@@ -929,9 +932,9 @@ export interface components {
       /** Format: uuid */
       readonly id: string;
       readonly nextAvailableNode: components['schemas']['GoalNodeRef'] | null;
-      /** @enum {string|null} */
+      /** @enum {string} */
       readonly primaryAreaKey:
-        'CAREER' | 'FINANCE' | 'HEALTH' | 'LOVE' | 'PASSION' | 'FRIENDSHIP' | 'FAMILY' | null;
+        'CAREER' | 'FINANCE' | 'HEALTH' | 'LOVE' | 'PASSION' | 'FRIENDSHIP' | 'FAMILY';
       readonly progress: components['schemas']['Progress'] | null;
       readonly reward: components['schemas']['GoalReward'] | null;
       /** @enum {string} */
@@ -1275,9 +1278,9 @@ export interface components {
       readonly redeemed: number;
     };
     readonly RewardItem: {
-      /** @enum {string|null} */
+      /** @enum {string} */
       readonly areaKey:
-        'CAREER' | 'FINANCE' | 'HEALTH' | 'LOVE' | 'PASSION' | 'FRIENDSHIP' | 'FAMILY' | null;
+        'CAREER' | 'FINANCE' | 'HEALTH' | 'LOVE' | 'PASSION' | 'FRIENDSHIP' | 'FAMILY';
       readonly description: string;
       /** Format: date-time */
       readonly earnedAt: string | null;
@@ -1323,9 +1326,9 @@ export interface components {
       readonly items: readonly components['schemas']['TimelineItem'][];
     };
     readonly TimelineItem: {
-      /** @enum {string|null} */
+      /** @enum {string} */
       readonly areaKey:
-        'CAREER' | 'FINANCE' | 'HEALTH' | 'LOVE' | 'PASSION' | 'FRIENDSHIP' | 'FAMILY' | null;
+        'CAREER' | 'FINANCE' | 'HEALTH' | 'LOVE' | 'PASSION' | 'FRIENDSHIP' | 'FAMILY';
       readonly date: components['schemas']['PlannedDate'] | null;
       /** Format: uuid */
       readonly goalId: string;
