@@ -52,9 +52,9 @@
     "@capacitor/ios": "^8.6.3",
     "@capacitor/keyboard": "^8.0.6",
     "@capacitor/splash-screen": "^8.0.2",
-    "@fontsource-variable/inter": "^5.3.0",
-    "@fontsource-variable/manrope": "^5.3.0",
-    "@tabler/icons-angular": "^3.52.0",
+    "@fontsource-variable/inter": "^5.3.1",
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@tabler/icons-angular": "^3.57.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },
