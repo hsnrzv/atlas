@@ -103,6 +103,8 @@
 - [ ] `package.json` `version` is set (semantic versioning, not `0.0.0`). The web image, the iOS build and the
       Android build carry the same version (§4.3).
 - [ ] The container image is published to GHCR with provenance, and the `atlas-infra` bump PR is reviewed.
+- [ ] The GitHub release tag `X.Y.Z` matches `package.json` `version`; its `release` workflow tagged the tested digest
+      and the `atlas-infra` prod promotion PR is reviewed (README "Releasing to prod").
 - [ ] Rollback is tested: the previous image tag redeploys through Argo CD, and the store builds use staged rollout
       (§4.10).
 - [ ] Section 3 (documentation) is complete, and the release notes are written.
