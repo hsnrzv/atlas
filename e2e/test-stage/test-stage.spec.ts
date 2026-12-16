@@ -59,7 +59,7 @@ test('a Destination created through the API opens in the app', async ({ page, re
   const title = `${PREFIX} ${randomUUID()}`;
   const goal = await json<Goal>(
     request.post(`${API}/goals`, {
-      data: { title },
+      data: { title, primaryAreaKey: 'CAREER' },
       headers: { 'Idempotency-Key': randomUUID() },
     }),
   );

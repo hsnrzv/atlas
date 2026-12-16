@@ -8,27 +8,13 @@ import type { components, operations } from './api-schema.generated';
  *
  * The HTTP adapters type every request body, query and response with these types and hand the responses on as the
  * domain models in `core/models`. A contract change the models cannot absorb therefore fails the build here, in
- * `http/`; nothing outside `http/` imports the wire types.
+ * `http/`; nothing outside `http/` imports the wire types. There is no exception: every response must match the
+ * models as generated.
  */
 type Schemas = components['schemas'];
 
-type AreaKeyField = 'primaryAreaKey' | 'areaKey';
-
-/**
- * The one accepted gap between the contract and the domain models (API-CONTRACT §11.1): the backend accepts goals
- * without a Life Dimension, so a goal's `primaryAreaKey` and the `areaKey` of timeline and reward items may be `null`.
- * Atlas always sends one (the Destination form requires it) and the UI has no design for a Destination without a Life
- * Dimension, so the models keep the key non-null; the view models fall back when it is missing. Every other field
- * must match the models as generated.
- */
-type WithAreaKey<T> = T extends readonly (infer Item)[]
-  ? readonly WithAreaKey<Item>[]
-  : T extends object
-    ? { readonly [K in keyof T]: K extends AreaKeyField ? NonNullable<T[K]> : WithAreaKey<T[K]> }
-    : T;
-
 /** A response body of the Atlas API by its schema name, e.g. `ApiResponse<'Goal'>`. */
-export type ApiResponse<Name extends keyof Schemas> = WithAreaKey<Schemas[Name]>;
+export type ApiResponse<Name extends keyof Schemas> = Schemas[Name];
 
 /** The query parameters of an operation by its `operationId`, e.g. `ApiQuery<'listGoals'>`. */
 export type ApiQuery<Operation extends keyof operations> = NonNullable<

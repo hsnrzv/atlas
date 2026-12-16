@@ -249,10 +249,10 @@ PLAN-FRONTEND D3: the frontend generates **types only** and keeps the thin hand-
   adapters request `ApiResponse<…>` and return it as the domain model, so a contract change the models cannot absorb
   fails `tsc` inside `http/`. Nothing outside `http/` imports the wire types; the models in `core/models` stay
   hand-written (UI vocabulary in comments, narrower unions).
-- One accepted gap (API-CONTRACT §11.1): the contract allows goals without a Life Dimension (`primaryAreaKey` and the
-  `areaKey` of timeline and reward items may be `null`). Atlas always sends one and has no design for a Destination
-  without a Life Dimension, so `ApiResponse` narrows these two keys to non-null; the view models fall back to Career
-  when one is missing. Showing such goals properly needs a design decision first.
+- There is no exception: `ApiResponse` is the generated schema as is. Until backend BE-4.7 (2026-12-13) the contract
+  allowed goals without a Life Dimension and `ApiResponse` narrowed `primaryAreaKey`/`areaKey` to non-null; now the
+  backend requires `primaryAreaKey` (create and patch) and backfilled older goals with Career, so the keys are
+  non-null in the contract too (API-CONTRACT §9.5, §11.1).
 - `GET /connections` is not in the snapshot (FQ-15, backend Phase 6); `HttpConnectionRepository` stays typed with the
   domain model until it is.
 

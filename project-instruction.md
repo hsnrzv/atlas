@@ -237,7 +237,7 @@ Goal creation/editing must support:
 - Optional financial/time impacts.
 - Optional reward policy.
 
-All fields except a useful name/title should be optional. Users must be able to create a goal quickly and add detail later.
+All fields except a useful name/title and the primary Ikigai area should be optional. Every goal has exactly one primary area (decided 2026-12-13; the API requires it). Users must be able to create a goal quickly and add detail later.
 
 ### 3.6 Motivation and rewards
 
