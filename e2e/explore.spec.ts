@@ -1,17 +1,10 @@
 import type { Page } from '@playwright/test';
 import { expectNoAxeViolations, expectNoHorizontalOverflow } from './support/a11y';
-import {
-  GOAL_TITLE,
-  expect,
-  removeSeededGoal,
-  stubConnections,
-  test,
-  type AtlasContext,
-} from './support/atlas';
+import { GOAL_TITLE, expect, removeSeededGoal, test, withPossibleImpact } from './support/atlas';
 
 /**
  * Gate 6: Journey, Connections, Milestone Awards and Life Dimensions (Figma pages 09–12), flows E–H, against the
- * plan the local backend seeds for each test's owner. Connections are stubbed until the backend serves them (FQ-15).
+ * plan the local backend seeds for each test's owner. Connections add a possible impact until backend Phase 6 (FQ-15).
  */
 const APPLICATION = 'Submit application';
 
@@ -34,7 +27,7 @@ test.describe('Journey, Connections, Awards and Life Dimensions', () => {
   });
 
   test('flow F: read the Finance relationship in Connections', async ({ page, plan }) => {
-    await stubConnections(page, plan);
+    await withPossibleImpact(page, plan);
     await page.goto('/connections');
     const main = page.getByRole('main');
     await expect(h1(page)).toHaveText('Connections');
@@ -143,7 +136,7 @@ for (const layout of LAYOUTS) {
             'Other projects cover the desktop layout; Chromium covers every width.',
           );
           await page.addInitScript((value) => localStorage.setItem('atlas.theme', value), theme);
-          await stubConnections(page, plan);
+          await withPossibleImpact(page, plan);
           await page.goto(path);
           await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
           await expect(h1(page)).toHaveText(heading);
@@ -157,17 +150,10 @@ for (const layout of LAYOUTS) {
 
 for (const path of ['/journey', '/connections', '/awards', '/dimensions']) {
   test(`${path} empty state meets WCAG 2.2 AA`, async ({ page, atlasApi, plan }) => {
-    await emptyAtlas({ page, atlasApi, plan });
+    await removeSeededGoal(atlasApi, plan);
     await page.goto(path);
     await expect(h1(page)).toBeVisible();
     await expect(page.getByRole('main').getByRole('heading', { level: 2 }).first()).toBeVisible();
     await expectNoAxeViolations(page);
   });
-}
-
-async function emptyAtlas({ page, atlasApi, plan }: AtlasContext) {
-  await removeSeededGoal(atlasApi, plan);
-  await page.route('**/api/v1/connections**', (route) =>
-    route.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: [] }) }),
-  );
 }

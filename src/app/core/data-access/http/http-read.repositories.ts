@@ -35,15 +35,15 @@ export class HttpTimelineRepository extends TimelineRepository {
 }
 
 /**
- * Proposed `GET /api/v1/connections` (FQ-15, deferred to backend Phase 6). Not in the OpenAPI snapshot yet, so the
- * response is typed with the domain model until the backend publishes it.
+ * `GET /api/v1/connections` (API-CONTRACT §9.7b, backend BE-5.1): a plain array of associations; possible impacts
+ * follow with backend Phase 6 (FQ-15).
  */
 @Injectable({ providedIn: 'root' })
 export class HttpConnectionRepository extends ConnectionRepository {
   private readonly api = inject(AtlasApi);
 
   connections(): Observable<readonly GoalConnection[]> {
-    return this.api.getAll<GoalConnection>(['connections']);
+    return this.api.getAll<ApiResponse<'GoalConnection'>>(['connections']);
   }
 }
 

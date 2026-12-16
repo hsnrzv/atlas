@@ -220,7 +220,7 @@ serves them and the frontend never computes them. A rejected or deferred element
 | FQ-12 | Accepted: `achievedWaypoints` on the goal detail and goal list (backend Phase 3)                                                              | not shown on Destination detail yet                                                                                                                          |
 | FQ-13 | Accepted: `noteCount` on every node of `GET …/tree` (backend Phase 3)                                                                         | not shown in the Step row yet                                                                                                                                |
 | FQ-14 | Accepted: timeline items with `date: null` and `progress`                                                                                     | Journey "Not placed yet" and marker progress                                                                                                                 |
-| FQ-15 | Deferred (Phase 6): `GET /connections` needs finance impacts                                                                                  | `GoalConnection` stays a proposed model (marked in `connection.ts`); no amounts                                                                              |
+| FQ-15 | Split: associations served by `GET /connections` (backend Phase 5, BE-5.1); possible impacts need finance (Phase 6)                           | `/connections` on the backend, typed from the snapshot; `ConnectionImpact` stays proposed (`impact` is `null`); no amounts                                   |
 | FQ-16 | Accepted: `GET /rewards` returns the `Awards` model                                                                                           | Awards page                                                                                                                                                  |
 | FQ-17 | Accepted: onboarding step `areas`; ikigai areas carry `focused`                                                                               | setup saves focus areas; `IkigaiArea.focused`                                                                                                                |
 | FQ-18 | Accepted: a Waypoint with counted Steps follows them                                                                                          | the UI shows the returned status                                                                                                                             |
@@ -253,8 +253,8 @@ PLAN-FRONTEND D3: the frontend generates **types only** and keeps the thin hand-
   allowed goals without a Life Dimension and `ApiResponse` narrowed `primaryAreaKey`/`areaKey` to non-null; now the
   backend requires `primaryAreaKey` (create and patch) and backfilled older goals with Career, so the keys are
   non-null in the contract too (API-CONTRACT §9.5, §11.1).
-- `GET /connections` is not in the snapshot (FQ-15, backend Phase 6); `HttpConnectionRepository` stays typed with the
-  domain model until it is.
+- `GET /connections` (backend BE-5.1) returns `GoalConnection` associations; its `impact` is typed `null` until the
+  backend adds possible impacts in Phase 6 (FQ-15), and the hand-written `ConnectionImpact` stays proposed until then.
 
 | Command                    | What                                                                                                        |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------- |
@@ -473,8 +473,8 @@ WCAG 2.2 AA is a release gate:
 
 The browser suites (e2e, visual, performance) need the backend running on the local stage (§6.2); CI starts it with
 `.github/actions/local-backend`. `e2e/support/atlas.ts` gives every test its own owner through `X-Atlas-Dev-User`,
-waits for the seeded Destination and exposes it as the `plan` fixture. `GET /connections` is stubbed with Figma's two
-Connections until backend Phase 6 (FQ-15); Loading and Error states are simulated by routing `/api`.
+waits for the seeded Destination and exposes it as the `plan` fixture. `withPossibleImpact` adds Figma's Finance relationship
+to the backend's `GET /connections` answer until backend Phase 6 (FQ-15); Loading and Error states are simulated by routing `/api`.
 
 Browser notes for the e2e suite (`e2e/support/`):
 
