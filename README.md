@@ -99,6 +99,22 @@ docker build -t atlas-frontend:local .
 docker run --rm -p 18081:8080 atlas-frontend:local   # http://localhost:18081
 ```
 
+### Releasing to prod
+
+Every push to `main` publishes `ghcr.io/hsnrzv/atlas-frontend:main-<12-char sha>` and bumps the test stage in
+`atlas-infra` (`frontend-container.yml`). To ship to prod, publish a GitHub release from `main` with the tag `X.Y.Z`
+(or `vX.Y.Z`) after `npm run e2e:test-stage` passed:
+
+```bash
+gh release create 1.0.0 --target main --generate-notes
+```
+
+The `release` workflow (`.github/workflows/release.yml`) checks that test runs the image of the release commit (or of
+an ancestor followed only by documentation changes), tags that digest `X.Y.Z` in GHCR without rebuilding, and asks
+`atlas-infra` to open the prod promotion PR. It fails without tagging while test still runs an older image; re-run it
+once test runs the release commit. Prod changes only after that PR is approved and merged and `atlas-prod` is synced by
+hand (`atlas-infra` `docs/runbooks/promotion.md`). Pre-releases are ignored.
+
 ## Project structure
 
 ```text
