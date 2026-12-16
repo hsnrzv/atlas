@@ -4,9 +4,9 @@ import type { Money } from './money';
 import type { PlannedDate } from './planned-date';
 
 /**
- * Proposed read model `GET /api/v1/connections` (FQ-15, Figma page 09). Deferred by the backend to Phase 6: it needs
- * finance impacts (§9.8), which require a confirmed amount; this model is the starting point of that contract. The
- * backend decides; the frontend only renders.
+ * Read model `GET /api/v1/connections` (API-CONTRACT §9.7b, FQ-15, Figma page 09). The backend serves the
+ * associations since BE-5.1; possible impacts need finance impacts (§9.8, backend Phase 6), so `impact` is always
+ * `null` until then and `ConnectionImpact` stays a proposal. The backend decides; the frontend only renders.
  *
  * - `ASSOCIATION`: the Destination is assigned to the dimension (`primary` for `primaryAreaKey`).
  * - `POSSIBLE_IMPACT`: the Destination could affect the dimension; `verified: false` until the owner confirms it.

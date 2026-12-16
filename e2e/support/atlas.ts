@@ -184,49 +184,41 @@ export async function simulateApi(page: Page, failure: ApiFailure): Promise<void
 }
 
 /**
- * `GET /api/v1/connections` is proposed (FQ-15) and arrives with backend Phase 6, so until then the Connections
- * page reads this answer: the seeded Destination's Career association and one Finance relationship without an
- * amount. Remove the stub when the backend serves the endpoint.
+ * `GET /api/v1/connections` serves the associations (backend BE-5.1); possible impacts arrive with backend Phase 6
+ * (FQ-15). Until then this adds Figma's Finance relationship without an amount to the backend's answer, so the
+ * Connections page shows the seeded Destination's Career association and that possible impact. Remove it when the
+ * backend serves possible impacts.
  */
-export async function stubConnections(page: Page, plan: SeededPlan): Promise<void> {
-  await page.route(`**${API}/connections**`, (route) =>
-    route.fulfill({
-      contentType: 'application/json',
-      body: JSON.stringify({
-        content: [
-          {
-            id: `${plan.goalId}-career`,
-            goalId: plan.goalId,
-            goalTitle: GOAL_TITLE,
-            areaKey: 'CAREER',
-            kind: 'ASSOCIATION',
-            primary: true,
-            verified: true,
-            impact: null,
+export async function withPossibleImpact(page: Page, plan: SeededPlan): Promise<void> {
+  await page.route(`**${API}/connections**`, async (route) => {
+    const response = await route.fetch();
+    const associations = await response.json();
+    await route.fulfill({
+      response,
+      json: [
+        ...associations,
+        {
+          id: `${plan.goalId}:FINANCE:impact`,
+          goalId: plan.goalId,
+          goalTitle: GOAL_TITLE,
+          areaKey: 'FINANCE',
+          kind: 'POSSIBLE_IMPACT',
+          primary: false,
+          verified: false,
+          weight: null,
+          impact: {
+            title: 'Potential financial effect',
+            description: 'Tuition and study time may affect your finances.',
+            subject: 'Programme / fees',
+            subjectConfirmed: false,
+            money: null,
+            effectiveFrom: null,
+            assumptions: null,
           },
-          {
-            id: `${plan.goalId}-finance`,
-            goalId: plan.goalId,
-            goalTitle: GOAL_TITLE,
-            areaKey: 'FINANCE',
-            kind: 'POSSIBLE_IMPACT',
-            primary: false,
-            verified: false,
-            impact: {
-              title: 'Potential financial effect',
-              description: 'Tuition and study time may affect your finances.',
-              subject: 'Programme / fees',
-              subjectConfirmed: false,
-              money: null,
-              effectiveFrom: null,
-              assumptions: null,
-            },
-          },
-        ],
-        page: { size: 20, number: 0, totalElements: 2, totalPages: 1 },
-      }),
-    }),
-  );
+        },
+      ],
+    });
+  });
 }
 
 /**

@@ -1,5 +1,5 @@
 import type { CDPSession, Page } from '@playwright/test';
-import { expect, stubConnections, test, type SeededPlan } from '../support/atlas';
+import { expect, withPossibleImpact, test, type SeededPlan } from '../support/atlas';
 
 /**
  * P-N2: Core Web Vitals budgets (frontend.md §17) for the key pages on a mid-range phone: Chrome DevTools' Fast 4G
@@ -89,7 +89,7 @@ async function readVitals(page: Page): Promise<Vitals> {
 for (const { name, path } of PAGES) {
   test(`${name} stays within the Core Web Vitals budget`, async ({ page, plan }, testInfo) => {
     await page.addInitScript(observeVitals);
-    await stubConnections(page, plan);
+    await withPossibleImpact(page, plan);
     await throttle(page);
     await page.goto(typeof path === 'string' ? path : path(plan));
     await expect(page.locator('h1').first()).toBeVisible({ timeout: 30_000 });

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expectNoHorizontalOverflow } from './support/a11y';
-import { expect, stubConnections, test, type SeededPlan } from './support/atlas';
+import { expect, withPossibleImpact, test, type SeededPlan } from './support/atlas';
 import { pressTab } from './support/keyboard';
 
 /**
@@ -45,7 +45,7 @@ const TEXT_SPACING = `
 `;
 
 async function open(page: Page, plan: SeededPlan, route: AuditedRoute): Promise<void> {
-  await stubConnections(page, plan);
+  await withPossibleImpact(page, plan);
   await page.goto(typeof route.path === 'string' ? route.path : route.path(plan));
   await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
   // Check the loaded page, not its Loading state.

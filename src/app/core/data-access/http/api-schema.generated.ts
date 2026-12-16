@@ -4,6 +4,23 @@
  * `npm run api:sync` (new snapshot) or `npm run api:types` (same snapshot). Use it through ./api-types.ts.
  */
 export interface paths {
+  readonly '/api/v1/connections': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Relationships between the owner's goals and Life Dimensions, unpaginated (FQ-15) */
+    readonly get: operations['getConnections'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/api/v1/dashboard': {
     readonly parameters: {
       readonly query?: never;
@@ -749,6 +766,32 @@ export interface components {
       readonly occurredAt: string;
       readonly system: boolean;
     };
+    readonly GoalConnection: {
+      /** @enum {string} */
+      readonly areaKey:
+        'CAREER' | 'FINANCE' | 'HEALTH' | 'LOVE' | 'PASSION' | 'FRIENDSHIP' | 'FAMILY';
+      /** Format: uuid */
+      readonly goalId: string;
+      readonly goalTitle: string;
+      /**
+       * @description Opaque and stable; an association is identified by its goal and Life Dimension
+       * @example 6f1d2c8e-4b7a-4f0e-9a51-2d3c4b5a6e7f:CAREER
+       */
+      readonly id: string;
+      /** @description Details of a possible impact; null until Phase 6 */
+      readonly impact: null;
+      /** @enum {string} */
+      readonly kind: 'ASSOCIATION' | 'POSSIBLE_IMPACT';
+      /** @description true for the goal's primary Life Dimension */
+      readonly primary: boolean;
+      /** @description Confirmed by the owner; associations are always confirmed */
+      readonly verified: boolean;
+      /**
+       * @description Contribution weight of a secondary Life Dimension, 0 < weight ≤ 1 (FQ-20); null for the primary one, and for a secondary one without a weight (counts as 1)
+       * @example 0.3
+       */
+      readonly weight: string | null;
+    };
     readonly GoalCreateRequest: {
       readonly description?: string | null;
       /** Format: int32 */
@@ -1386,6 +1429,53 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  readonly getConnections: {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': readonly components['schemas']['GoalConnection'][];
+        };
+      };
+      /** @description Malformed request or validation failed */
+      readonly 400: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Authentication required */
+      readonly 401: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Unexpected error (INTERNAL_ERROR, with traceId) */
+      readonly 500: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
   readonly getDashboard: {
     readonly parameters: {
       readonly query?: {
