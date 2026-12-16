@@ -54,30 +54,31 @@ Enforcement:
 
 ### 3.1 `atlas` (frontend)
 
-| Component                                                                        | Version                                 | License                          | Scope                                  |
-| -------------------------------------------------------------------------------- | --------------------------------------- | -------------------------------- | -------------------------------------- |
-| `@angular/core`, `common`, `compiler`, `forms`, `platform-browser`, `router`     | 22.2.6                                  | MIT                              | shipped                                |
-| `@angular/material`, `@angular/cdk`                                              | 22.2.7                                  | MIT                              | shipped                                |
-| `@capacitor/core`, `@capacitor/ios`, `@capacitor/android`                        | 8.6.2                                   | MIT                              | shipped                                |
-| `@capacitor/app`, `@capacitor/keyboard`, `@capacitor/splash-screen`              | 8.1.2, 8.0.6, 8.0.2                     | MIT                              | shipped (native apps)                  |
-| AndroidX libraries, `org.apache.cordova:framework`                               | `android/variables.gradle`              | Apache-2.0                       | shipped (Android app)                  |
-| `@tabler/icons-angular` (+ transitive `@tabler/icons`)                           | 3.51.0                                  | MIT                              | shipped                                |
-| `rxjs`                                                                           | 7.8.2                                   | Apache-2.0                       | shipped                                |
-| `tslib`                                                                          | 2.9.1                                   | 0BSD                             | shipped                                |
-| `@fontsource-variable/inter`, `@fontsource-variable/manrope`                     | 5.3.0                                   | OFL-1.1                          | shipped                                |
-| `parse5`, `entities`, `zod`, `@standard-schema/spec`                             | 8.1.1, 9.0.0, 4.6.6, 1.1.0              | MIT, BSD-2-Clause, MIT, MIT      | shipped (transitive)                   |
-| `nginxinc/nginx-unprivileged:1.30-alpine`                                        | 1.30                                    | BSD-2-Clause (+ Alpine packages) | runtime image                          |
-| `node:26-alpine`                                                                 | 26                                      | MIT (+ bundled)                  | build stage only                       |
-| Angular CLI/build/compiler-cli, Capacitor CLI                                    | 22.2.6, 8.6.2                           | MIT                              | dev                                    |
-| TypeScript                                                                       | 6.0.3                                   | Apache-2.0                       | dev                                    |
-| Vitest, jsdom                                                                    | 5.1.0, 30.1.3                           | MIT                              | dev                                    |
-| Playwright                                                                       | 1.65.0                                  | Apache-2.0                       | dev                                    |
-| `@axe-core/playwright`, `axe-core`                                               | 4.14.0                                  | MPL-2.0                          | dev (tests, unmodified)                |
-| ESLint, angular-eslint, typescript-eslint, stylelint, prettier                   | 10.14.0, 22.6.0, 8.72.2, 18.0.0, 3.10.1 | MIT                              | dev                                    |
-| `sharp` / `@img/sharp-libvips-*`                                                 | 0.35.5 / 1.3.4                          | Apache-2.0 / LGPL-3.0-or-later   | dev tool (asset export), never shipped |
-| Actions: `checkout`, `setup-node`, `upload-artifact`, `dependency-review-action` | v7, v7, v7, v5                          | MIT                              | CI                                     |
-| Actions: `docker/setup-buildx-action`, `docker/build-push-action`                | v4, v7                                  | Apache-2.0                       | CI                                     |
-| Trivy, `aquasecurity/trivy-action`                                               | v0.76.2, v0.36.0 (commit pin)           | Apache-2.0                       | CI (image scan, image SBOM)            |
+| Component                                                                                                | Version                                 | License                          | Scope                                   |
+| -------------------------------------------------------------------------------------------------------- | --------------------------------------- | -------------------------------- | --------------------------------------- |
+| `@angular/core`, `common`, `compiler`, `forms`, `platform-browser`, `router`                             | 22.2.6                                  | MIT                              | shipped                                 |
+| `@angular/material`, `@angular/cdk`                                                                      | 22.2.7                                  | MIT                              | shipped                                 |
+| `@capacitor/core`, `@capacitor/ios`, `@capacitor/android`                                                | 8.6.2                                   | MIT                              | shipped                                 |
+| `@capacitor/app`, `@capacitor/keyboard`, `@capacitor/splash-screen`                                      | 8.1.2, 8.0.6, 8.0.2                     | MIT                              | shipped (native apps)                   |
+| AndroidX libraries, `org.apache.cordova:framework`                                                       | `android/variables.gradle`              | Apache-2.0                       | shipped (Android app)                   |
+| `@tabler/icons-angular` (+ transitive `@tabler/icons`)                                                   | 3.51.0                                  | MIT                              | shipped                                 |
+| `rxjs`                                                                                                   | 7.8.2                                   | Apache-2.0                       | shipped                                 |
+| `tslib`                                                                                                  | 2.9.1                                   | 0BSD                             | shipped                                 |
+| `@fontsource-variable/inter`, `@fontsource-variable/manrope`                                             | 5.3.0                                   | OFL-1.1                          | shipped                                 |
+| `parse5`, `entities`, `zod`, `@standard-schema/spec`                                                     | 8.1.1, 9.0.0, 4.6.6, 1.1.0              | MIT, BSD-2-Clause, MIT, MIT      | shipped (transitive)                    |
+| `nginxinc/nginx-unprivileged:1.30-alpine`                                                                | 1.30                                    | BSD-2-Clause (+ Alpine packages) | runtime image                           |
+| `node:26-alpine`                                                                                         | 26                                      | MIT (+ bundled)                  | build stage only                        |
+| Angular CLI/build/compiler-cli, Capacitor CLI                                                            | 22.2.6, 8.6.2                           | MIT                              | dev                                     |
+| TypeScript                                                                                               | 6.0.3                                   | Apache-2.0                       | dev                                     |
+| Vitest, jsdom                                                                                            | 5.1.0, 30.1.3                           | MIT                              | dev                                     |
+| Playwright                                                                                               | 1.65.0                                  | Apache-2.0                       | dev                                     |
+| `@axe-core/playwright`, `axe-core`                                                                       | 4.14.0                                  | MPL-2.0                          | dev (tests, unmodified)                 |
+| ESLint, angular-eslint, typescript-eslint, stylelint, prettier                                           | 10.14.0, 22.6.0, 8.72.2, 18.0.0, 3.10.1 | MIT                              | dev                                     |
+| `openapi-typescript` (+ `@redocly/openapi-core` and helpers, MIT/ISC/Apache-2.0/BSD-2-Clause/Python-2.0) | 7.13.0                                  | MIT                              | dev (F3-5 wire types, PLAN-FRONTEND D3) |
+| `sharp` / `@img/sharp-libvips-*`                                                                         | 0.35.5 / 1.3.4                          | Apache-2.0 / LGPL-3.0-or-later   | dev tool (asset export), never shipped  |
+| Actions: `checkout`, `setup-node`, `upload-artifact`, `dependency-review-action`                         | v7, v7, v7, v5                          | MIT                              | CI                                      |
+| Actions: `docker/setup-buildx-action`, `docker/build-push-action`                                        | v4, v7                                  | Apache-2.0                       | CI                                      |
+| Trivy, `aquasecurity/trivy-action`                                                                       | v0.76.2, v0.36.0 (commit pin)           | Apache-2.0                       | CI (image scan, image SBOM)             |
 
 ### 3.2 `atlas-microservices` (backend)
 
@@ -109,7 +110,6 @@ dependencies are listed in [PLAN-BACKEND §6.2](https://github.com/hsnrzv/atlas-
 | `vis-timeline` (+ `vis-data`, `moment`, `@egjs/hammerjs`, …)                 | atlas | 5 (spike)         | 8.5.6                                                 | Apache-2.0 OR MIT        | ADR-0004 (atlas)   |
 | `@fullcalendar/angular`, `fullcalendar`, `temporal-polyfill` (Standard only) | atlas | 5                 | 7.1.4, 7.1.4, 1.0.8                                   | MIT                      | ADR-0004 (atlas)   |
 | `d3` (only if needed)                                                        | atlas | 5+                | 7.9.2                                                 | ISC                      | ADR-0004 (atlas)   |
-| OpenAPI types generator                                                      | atlas | 3 (F3-5)          | to verify                                             | to verify                | PLAN-FRONTEND D3   |
 | Markdown renderer + sanitiser for notes                                      | atlas | later             | to verify                                             | to verify                | PLAN-FRONTEND D13  |
 | Argo CD                                                                      | infra | 3                 | v3.6.1                                                | Apache-2.0               | infra ADR-0002     |
 | k3s (+ bundled Traefik)                                                      | infra | 3                 | v1.37.2+k3s1                                          | Apache-2.0 (Traefik MIT) | infra ADR-0003     |

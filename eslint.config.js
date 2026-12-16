@@ -44,6 +44,10 @@ const presentationalRestrictions = {
 
 module.exports = defineConfig([
   {
+    // Generated from api/openapi.json (F3-5); `npm run api:check` guards it instead.
+    ignores: ['src/app/core/data-access/http/api-schema.generated.ts'],
+  },
+  {
     files: ['**/*.ts'],
     extends: [
       eslint.configs.recommended,

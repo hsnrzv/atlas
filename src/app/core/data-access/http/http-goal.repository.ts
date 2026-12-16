@@ -13,11 +13,15 @@ import type { GoalNode, GoalTree, NodeId } from '../../models/goal-node';
 import type { GoalNote } from '../../models/goal-note';
 import { GoalRepository } from '../ports/goal.repository';
 import type {
+  ApiQuery,
+  ApiResponse,
   DependencyRequest,
   GoalAreasRequest,
   GoalWriteRequest,
   NodeCreateRequest,
-  NoteRequest,
+  NodePatchRequest,
+  NoteCreateRequest,
+  NotePatchRequest,
   RewardRequest,
 } from './api-types';
 import { AtlasApi } from './atlas-api';
@@ -48,32 +52,34 @@ export class HttpGoalRepository extends GoalRepository {
   private readonly api = inject(AtlasApi);
 
   list(query: GoalQuery = {}): Observable<readonly GoalSummary[]> {
-    const { sort, ...filters } = query;
-    return this.api.getAll<GoalSummary>(['goals'], {
+    const { sort, status, ...filters } = query;
+    const params: ApiQuery<'listGoals'> = {
       ...filters,
-      sort: SORT[sort ?? 'targetDate'],
-    });
+      status: status && [status],
+      sort: [SORT[sort ?? 'targetDate']],
+    };
+    return this.api.getAll<ApiResponse<'GoalSummary'>>(['goals'], params);
   }
 
   get(goalId: GoalId): Observable<Goal> {
-    return this.api.get<Goal>(['goals', goalId]);
+    return this.api.get<ApiResponse<'Goal'>>(['goals', goalId]);
   }
 
   tree(goalId: GoalId): Observable<GoalTree> {
-    return this.api.get<GoalTree>(['goals', goalId, 'tree']);
+    return this.api.get<ApiResponse<'GoalTree'>>(['goals', goalId, 'tree']);
   }
 
   /** `POST /goals`, then `PUT …/reward` when the form names one (the reward is its own resource). */
   create(draft: GoalDraft): Observable<Goal> {
     return this.api
-      .post<Goal>(['goals'], goalBody(draft), { idempotent: true })
+      .post<ApiResponse<'Goal'>>(['goals'], goalBody(draft), { idempotent: true })
       .pipe(switchMap((goal) => this.syncReward(goal, draft.reward)));
   }
 
   /** `PATCH /goals/{goalId}`, then `PUT`/`DELETE …/reward` when the reward text changed. */
   update(goalId: GoalId, version: number, draft: GoalDraft): Observable<Goal> {
     return this.api
-      .patch<Goal>(['goals', goalId], goalBody(draft), { version })
+      .patch<ApiResponse<'Goal'>>(['goals', goalId], goalBody(draft), { version })
       .pipe(switchMap((goal) => this.syncReward(goal, draft.reward)));
   }
 
@@ -83,11 +89,11 @@ export class HttpGoalRepository extends GoalRepository {
     areas: readonly SecondaryArea[],
   ): Observable<Goal> {
     const body: GoalAreasRequest = { secondaryAreas: areas };
-    return this.api.patch<Goal>(['goals', goalId], body, { version });
+    return this.api.patch<ApiResponse<'Goal'>>(['goals', goalId], body, { version });
   }
 
   archive(goalId: GoalId, version: number): Observable<Goal> {
-    return this.api.post<Goal>(['goals', goalId, 'archive'], null, { version });
+    return this.api.post<ApiResponse<'Goal'>>(['goals', goalId, 'archive'], null, { version });
   }
 
   remove(goalId: GoalId, version: number): Observable<void> {
@@ -97,7 +103,7 @@ export class HttpGoalRepository extends GoalRepository {
   createNode(goalId: GoalId, draft: NodeDraft): Observable<GoalNode> {
     const { parentId, nodeType, title, outcome, description, dueDate } = draft;
     const body: NodeCreateRequest = { parentId, nodeType, title, outcome, description, dueDate };
-    return this.api.post<GoalNode>(['goals', goalId, 'nodes'], body);
+    return this.api.post<ApiResponse<'GoalNode'>>(['goals', goalId, 'nodes'], body);
   }
 
   updateNode(
@@ -106,7 +112,10 @@ export class HttpGoalRepository extends GoalRepository {
     version: number,
     patch: NodePatch,
   ): Observable<GoalNode> {
-    return this.api.patch<GoalNode>(['goals', goalId, 'nodes', nodeId], patch, { version });
+    const body: NodePatchRequest = patch;
+    return this.api.patch<ApiResponse<'GoalNode'>>(['goals', goalId, 'nodes', nodeId], body, {
+      version,
+    });
   }
 
   removeNode(goalId: GoalId, nodeId: NodeId, version: number, cascade: boolean): Observable<void> {
@@ -117,20 +126,28 @@ export class HttpGoalRepository extends GoalRepository {
   }
 
   completeNode(goalId: GoalId, nodeId: NodeId, version: number): Observable<GoalNode> {
-    return this.api.post<GoalNode>(['goals', goalId, 'nodes', nodeId, 'complete'], null, {
-      version,
-      idempotent: true,
-    });
+    return this.api.post<ApiResponse<'GoalNode'>>(
+      ['goals', goalId, 'nodes', nodeId, 'complete'],
+      null,
+      {
+        version,
+        idempotent: true,
+      },
+    );
   }
 
   reopenNode(goalId: GoalId, nodeId: NodeId, version: number): Observable<GoalNode> {
-    return this.api.post<GoalNode>(['goals', goalId, 'nodes', nodeId, 'reopen'], null, {
-      version,
-    });
+    return this.api.post<ApiResponse<'GoalNode'>>(
+      ['goals', goalId, 'nodes', nodeId, 'reopen'],
+      null,
+      {
+        version,
+      },
+    );
   }
 
   dependencies(goalId: GoalId): Observable<readonly GoalDependency[]> {
-    return this.api.getAll<GoalDependency>(['goals', goalId, 'dependencies']);
+    return this.api.getAll<ApiResponse<'GoalDependency'>>(['goals', goalId, 'dependencies']);
   }
 
   addDependency(
@@ -139,7 +156,7 @@ export class HttpGoalRepository extends GoalRepository {
     dependentNodeId: NodeId,
   ): Observable<GoalDependency> {
     const body: DependencyRequest = { prerequisiteNodeId, dependentNodeId };
-    return this.api.post<GoalDependency>(['goals', goalId, 'dependencies'], body);
+    return this.api.post<ApiResponse<'GoalDependency'>>(['goals', goalId, 'dependencies'], body);
   }
 
   removeDependency(goalId: GoalId, dependencyId: string): Observable<void> {
@@ -152,21 +169,23 @@ export class HttpGoalRepository extends GoalRepository {
    */
   notes(goalId: GoalId, nodeId: NodeId | null): Observable<readonly GoalNote[]> {
     if (nodeId) {
-      return this.api.getAll<GoalNote>(['goals', goalId, 'notes'], { nodeId });
+      return this.api.getAll<ApiResponse<'GoalNote'>>(['goals', goalId, 'notes'], { nodeId });
     }
     return this.api
-      .getAll<GoalNote>(['goals', goalId, 'notes'])
+      .getAll<ApiResponse<'GoalNote'>>(['goals', goalId, 'notes'])
       .pipe(map((notes) => notes.filter((note) => note.nodeId === null)));
   }
 
   addNote(goalId: GoalId, nodeId: NodeId | null, body: string): Observable<GoalNote> {
-    const request: NoteRequest = { nodeId, body };
-    return this.api.post<GoalNote>(['goals', goalId, 'notes'], request);
+    const request: NoteCreateRequest = { nodeId, body };
+    return this.api.post<ApiResponse<'GoalNote'>>(['goals', goalId, 'notes'], request);
   }
 
   updateNote(goalId: GoalId, noteId: string, version: number, body: string): Observable<GoalNote> {
-    const request: NoteRequest = { body };
-    return this.api.patch<GoalNote>(['goals', goalId, 'notes', noteId], request, { version });
+    const request: NotePatchRequest = { body };
+    return this.api.patch<ApiResponse<'GoalNote'>>(['goals', goalId, 'notes', noteId], request, {
+      version,
+    });
   }
 
   removeNote(goalId: GoalId, noteId: string, version: number): Observable<void> {
@@ -183,10 +202,14 @@ export class HttpGoalRepository extends GoalRepository {
       return of(goal);
     }
     const path = ['goals', goal.id, 'reward'];
-    const write = wanted
-      ? this.api.put<unknown>(path, { description: wanted } satisfies RewardRequest, {
-          version: goal.version,
-        })
+    const write: Observable<unknown> = wanted
+      ? this.api.put<ApiResponse<'RewardResponse'>>(
+          path,
+          { description: wanted } satisfies RewardRequest,
+          {
+            version: goal.version,
+          },
+        )
       : this.api.delete(path, { version: goal.version });
     return write.pipe(switchMap(() => this.get(goal.id)));
   }

@@ -57,6 +57,38 @@ jobs:
       - name: Design system (tokens in sync, WCAG contrast, dimension icons, brand assets)
         run: npm run design:check
 
+  # F3-5: the wire types are generated from api/openapi.json, the committed copy of the backend's snapshot. The job
+  # fails when the generated types are stale or when the copy no longer matches the snapshot on backend `main`, the
+  # same backend the browser jobs run against (`.github/actions/local-backend`). Fix: `npm run api:sync`.
+  api-contract:
+    name: API contract (OpenAPI snapshot drift)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Generated wire types match api/openapi.json
+        run: npm run api:check
+
+      - uses: actions/checkout@v7
+        with:
+          repository: hsnrzv/atlas-microservices
+          ref: main
+          path: .atlas-backend
+          persist-credentials: false
+          sparse-checkout: docs/api/openapi.json
+          sparse-checkout-cone-mode: false
+
+      - name: api/openapi.json matches the backend snapshot on atlas-microservices main
+        run: npm run api:drift -- .atlas-backend/docs/api/openapi.json
+
   lint:
     name: Lint and format
     runs-on: ubuntu-latest

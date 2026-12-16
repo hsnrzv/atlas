@@ -44,6 +44,12 @@ describe('plan-format', () => {
     const progress = { percent: '40.0', countedWeight: '2', totalWeight: '5' };
     expect(completedText(progress, 'Steps')).toBe('2 of 5 Steps completed');
     expect(completedText({ percent: '40.0' }, 'Steps')).toBeNull();
+    expect(
+      completedText(
+        { percent: '40.0', policy: 'MANUAL', countedWeight: null, totalWeight: null },
+        'Steps',
+      ),
+    ).toBeNull();
     expect(completedText(null, 'Steps')).toBeNull();
     expect(progressLine(progress, 'en-US', 'Steps')).toBe('40% · 2 of 5 Steps completed');
     expect(progressLine({ percent: '12.5' }, 'en-US', 'Steps')).toBe('12.5%');

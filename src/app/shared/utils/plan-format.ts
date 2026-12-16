@@ -68,7 +68,7 @@ export function plannedDateText(date: PlannedDate | null, locale: string): strin
 
 /** "2 of 5 steps completed" from the backend's counted and total weight; `null` when the backend sent none. */
 export function completedText(progress: Progress | null, noun: string): string | null {
-  if (progress?.countedWeight === undefined || progress.totalWeight === undefined) {
+  if (progress?.countedWeight == null || progress.totalWeight == null) {
     return null;
   }
   return `${progress.countedWeight} of ${progress.totalWeight} ${noun} completed`;

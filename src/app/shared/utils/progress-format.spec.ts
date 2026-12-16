@@ -6,6 +6,9 @@ describe('progress format', () => {
     expect(percentValue(null)).toBe(0);
     expect(progressDetail({ percent: '0', countedWeight: '0', totalWeight: '4' })).toBe('0 of 4');
     expect(progressDetail({ percent: '0' })).toBeUndefined();
+    expect(
+      progressDetail({ percent: '50.0', countedWeight: null, totalWeight: null }),
+    ).toBeUndefined();
   });
 
   it('formats the percent for the locale', () => {
