@@ -72,3 +72,32 @@ test('a Destination created through the API opens in the app', async ({ page, re
   const answer = await request.get(`${API}/goals/${goal.id}`);
   expect(answer.status()).toBe(404);
 });
+
+test('Connections shows a Destination’s Life Dimension from the backend', async ({
+  page,
+  request,
+}) => {
+  const title = `${PREFIX} ${randomUUID()}`;
+  const goal = await json<Goal>(
+    request.post(`${API}/goals`, {
+      data: { title, primaryAreaKey: 'CAREER' },
+      headers: { 'Idempotency-Key': randomUUID() },
+    }),
+  );
+  try {
+    const connections = await json<{ goalId: string; areaKey: string; kind: string }[]>(
+      request.get(`${API}/connections`),
+    );
+    expect(connections).toContainEqual(
+      expect.objectContaining({ goalId: goal.id, areaKey: 'CAREER', kind: 'ASSOCIATION' }),
+    );
+
+    await page.goto('/connections');
+    const main = page.getByRole('main');
+    await expect(main.getByRole('heading', { level: 1 })).toHaveText('Connections');
+    await main.getByRole('button', { name: 'List' }).click();
+    await expect(main.getByRole('heading', { level: 2, name: `${title} → Career` })).toBeVisible();
+  } finally {
+    await deleteGoal(request, goal.id);
+  }
+});
