@@ -21,6 +21,8 @@ describe('MorePage', () => {
       '/steps',
       '/connections',
       '/dimensions',
+      '/money',
+      '/time',
     ]);
   });
 });

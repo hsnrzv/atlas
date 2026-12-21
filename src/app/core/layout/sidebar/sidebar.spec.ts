@@ -24,6 +24,8 @@ describe('AtlasSidebar', () => {
       'Journey Overview',
       'Milestone Awards',
       'Life Dimensions',
+      'Money',
+      'Time',
       'Settings',
       'Profile',
       'Help',
@@ -35,7 +37,7 @@ describe('AtlasSidebar', () => {
   it('names icon-only rail links with their label', async () => {
     const root = await render(true);
     const links = [...root.querySelectorAll<HTMLAnchorElement>('atlas-nav-item a')];
-    expect(links).toHaveLength(11);
+    expect(links).toHaveLength(13);
     expect(links.every((link) => !!link.getAttribute('aria-label'))).toBe(true);
     expect(root.querySelector('.label')).toBeNull();
     expect(root.querySelector('.footer')).toBeNull();

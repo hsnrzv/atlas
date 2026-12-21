@@ -14,6 +14,7 @@ import {
   PROFILE,
   SETTINGS,
   STEPS,
+  TIME,
   WAYPOINTS,
   WELCOME,
 } from './core/layout/navigation';
@@ -93,6 +94,10 @@ export const routes: Routes = [
       {
         path: MONEY.path.slice(1),
         loadChildren: () => import('./features/money/money.routes').then((m) => m.MONEY_ROUTES),
+      },
+      {
+        path: TIME.path.slice(1),
+        loadChildren: () => import('./features/time/time.routes').then((m) => m.TIME_ROUTES),
       },
       {
         path: SETTINGS.path.slice(1),

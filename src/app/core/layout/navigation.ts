@@ -64,6 +64,8 @@ export const PRIMARY_NAV: readonly AtlasNavLink[] = [
   JOURNEY,
   AWARDS,
   DIMENSIONS,
+  MONEY,
+  TIME,
 ];
 
 /** Sidebar and rail, bottom group. */
@@ -77,7 +79,7 @@ export const MORE_GROUPS: readonly {
   readonly label: string;
   readonly links: readonly AtlasNavLink[];
 }[] = [
-  { label: 'Your Atlas', links: [WAYPOINTS, STEPS, CONNECTIONS, DIMENSIONS] },
+  { label: 'Your Atlas', links: [WAYPOINTS, STEPS, CONNECTIONS, DIMENSIONS, MONEY, TIME] },
   { label: 'Your space', links: [SETTINGS, PROFILE, HELP] },
 ];
 
