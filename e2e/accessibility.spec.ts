@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expectNoHorizontalOverflow } from './support/a11y';
-import { expect, withPossibleImpact, test, type SeededPlan } from './support/atlas';
+import { addGoalImpact, expect, test, type AtlasContext, type SeededPlan } from './support/atlas';
 import { pressTab } from './support/keyboard';
 
 /**
@@ -44,8 +44,8 @@ const TEXT_SPACING = `
   p { margin-bottom: 2em !important; }
 `;
 
-async function open(page: Page, plan: SeededPlan, route: AuditedRoute): Promise<void> {
-  await withPossibleImpact(page, plan);
+async function open({ page, atlasApi, plan }: AtlasContext, route: AuditedRoute): Promise<void> {
+  await addGoalImpact(atlasApi, plan);
   await page.goto(typeof route.path === 'string' ? route.path : route.path(plan));
   await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
   // Check the loaded page, not its Loading state.
@@ -152,11 +152,12 @@ for (const route of ROUTES) {
 
     test('reflows at 320 px and keeps text with WCAG text spacing', async ({
       page,
+      atlasApi,
       plan,
     }, testInfo) => {
       test.skip(testInfo.project.name === 'mobile-chromium', 'The viewport is set explicitly.');
       await page.setViewportSize({ width: 320, height: 640 });
-      await open(page, plan, route);
+      await open({ page, atlasApi, plan }, route);
       await expectNoHorizontalOverflow(page);
 
       await page.addStyleTag({ content: TEXT_SPACING });
@@ -164,12 +165,16 @@ for (const route of ROUTES) {
       expect(await clippedText(page)).toEqual([]);
     });
 
-    test('shows an unobscured focus indicator on every stop', async ({ page, plan }, testInfo) => {
+    test('shows an unobscured focus indicator on every stop', async ({
+      page,
+      atlasApi,
+      plan,
+    }, testInfo) => {
       test.skip(
         testInfo.project.name === 'mobile-chromium',
         'Keyboard checks run at desktop size.',
       );
-      await open(page, plan, route);
+      await open({ page, atlasApi, plan }, route);
       const stops = await tabThroughPage(page);
       expect(stops.length).toBeGreaterThan(0);
       const hidden = stops.filter((stop) => !stop.visible).map((stop) => stop.name);
@@ -178,22 +183,27 @@ for (const route of ROUTES) {
       expect(obscured, 'stops covered by other content').toEqual([]);
     });
 
-    test('keeps focus visible in forced colours', async ({ page, plan, browserName }, testInfo) => {
+    test('keeps focus visible in forced colours', async ({
+      page,
+      atlasApi,
+      plan,
+      browserName,
+    }, testInfo) => {
       test.skip(
         browserName !== 'chromium' || testInfo.project.name === 'mobile-chromium',
         'Only Chromium emulates forced colours.',
       );
       await page.emulateMedia({ forcedColors: 'active' });
-      await open(page, plan, route);
+      await open({ page, atlasApi, plan }, route);
       const stops = await tabThroughPage(page);
       expect(stops.length).toBeGreaterThan(0);
       const withoutOutline = stops.filter((stop) => !stop.outline).map((stop) => stop.name);
       expect(withoutOutline, 'stops without an outline').toEqual([]);
     });
 
-    test('stops motion when reduced motion is requested', async ({ page, plan }) => {
+    test('stops motion when reduced motion is requested', async ({ page, atlasApi, plan }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
-      await open(page, plan, route);
+      await open({ page, atlasApi, plan }, route);
       await expect
         .poll(() =>
           page.evaluate(
@@ -205,9 +215,9 @@ for (const route of ROUTES) {
         .toBe(0);
     });
 
-    test('gives touch targets at least 44 px', async ({ page, plan }, testInfo) => {
+    test('gives touch targets at least 44 px', async ({ page, atlasApi, plan }, testInfo) => {
       test.skip(testInfo.project.name !== 'mobile-chromium', 'Touch targets are a mobile check.');
-      await open(page, plan, route);
+      await open({ page, atlasApi, plan }, route);
       const small = await page.evaluate(() => {
         // A stretched link's `::after` covers its positioned container, which is then the touch target.
         const target = (element: HTMLElement) => {

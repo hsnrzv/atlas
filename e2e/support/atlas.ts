@@ -183,42 +183,36 @@ export async function simulateApi(page: Page, failure: ApiFailure): Promise<void
   });
 }
 
+/** The goal impact `addGoalImpact` plans; Connections shows it as the Finance relationship (FQ-15, BE-6.21). */
+export const GOAL_IMPACT = {
+  title: 'Tuition fees',
+  amount: '€1,500.00',
+  period: 'October 2030 – September 2032',
+} as const;
+
 /**
- * `GET /api/v1/connections` serves the associations (backend BE-5.1); possible impacts arrive with backend Phase 6
- * (FQ-15). Until then this adds Figma's Finance relationship without an amount to the backend's answer, so the
- * Connections page shows the seeded Destination's Career association and that possible impact. Remove it when the
- * backend serves possible impacts.
+ * Plans the seeded Destination's tuition fees as a goal impact through the API (`POST /finance/goal-impacts`), so
+ * Connections shows its Finance relationship. The period lies in the future, so the dashboard's money snapshot of the
+ * current month stays empty and screenshots do not change with the calendar.
  */
-export async function withPossibleImpact(page: Page, plan: SeededPlan): Promise<void> {
-  await page.route(`**${API}/connections**`, async (route) => {
-    const response = await route.fetch();
-    const associations = await response.json();
-    await route.fulfill({
-      response,
-      json: [
-        ...associations,
-        {
-          id: `${plan.goalId}:FINANCE:impact`,
-          goalId: plan.goalId,
-          goalTitle: GOAL_TITLE,
-          areaKey: 'FINANCE',
-          kind: 'POSSIBLE_IMPACT',
-          primary: false,
-          verified: false,
-          weight: null,
-          impact: {
-            title: 'Potential financial effect',
-            description: 'Tuition and study time may affect your finances.',
-            subject: 'Programme / fees',
-            subjectConfirmed: false,
-            money: null,
-            effectiveFrom: null,
-            assumptions: null,
-          },
-        },
-      ],
-    });
-  });
+export async function addGoalImpact(api: APIRequestContext, plan: SeededPlan): Promise<void> {
+  await ok(
+    api.post(`${API}/finance/goal-impacts`, {
+      headers: { 'Idempotency-Key': randomUUID() },
+      data: {
+        goalId: plan.goalId,
+        title: GOAL_IMPACT.title,
+        category: 'EXPENSE',
+        accountCategory: 'EDUCATION',
+        state: 'PLANNED',
+        money: { amount: '1500.00', currency: 'EUR' },
+        frequency: 'QUARTERLY',
+        effectiveFrom: { date: '2030-10-01', precision: 'MONTH' },
+        effectiveTo: { date: '2032-09-01', precision: 'MONTH' },
+        notes: 'Programme choice and funding are still open; the fee is the published estimate.',
+      },
+    }),
+  );
 }
 
 /**

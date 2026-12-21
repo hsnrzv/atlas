@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, pinToday, withPossibleImpact, test, type SeededPlan } from '../support/atlas';
+import { addGoalImpact, expect, pinToday, test, type SeededPlan } from '../support/atlas';
 
 /**
  * A-2: full-page screenshots of the key pages at the mobile and desktop Figma frame widths in both themes, showing
@@ -56,11 +56,11 @@ for (const layout of LAYOUTS) {
         test.describe(() => {
           test.use({ onboarded: onboarded ?? true });
 
-          test(`${name} in ${theme}`, async ({ page, plan }) => {
+          test(`${name} in ${theme}`, async ({ page, atlasApi, plan }) => {
             await page.clock.setFixedTime(TODAY);
             await page.emulateMedia({ reducedMotion: 'reduce' });
             await page.addInitScript((value) => localStorage.setItem('atlas.theme', value), theme);
-            await withPossibleImpact(page, plan);
+            await addGoalImpact(atlasApi, plan);
             await pinToday(page, TODAY_DATE);
             await page.goto(typeof path === 'string' ? path : path(plan));
             await settle(page, layout.width < 768);

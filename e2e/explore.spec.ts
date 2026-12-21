@@ -1,10 +1,17 @@
 import type { Page } from '@playwright/test';
 import { expectNoAxeViolations, expectNoHorizontalOverflow } from './support/a11y';
-import { GOAL_TITLE, expect, removeSeededGoal, test, withPossibleImpact } from './support/atlas';
+import {
+  GOAL_IMPACT,
+  GOAL_TITLE,
+  addGoalImpact,
+  expect,
+  removeSeededGoal,
+  test,
+} from './support/atlas';
 
 /**
  * Gate 6: Journey, Connections, Milestone Awards and Life Dimensions (Figma pages 09–12), flows E–H, against the
- * plan the local backend seeds for each test's owner. Connections add a possible impact until backend Phase 6 (FQ-15).
+ * plan the local backend seeds for each test's owner. Connections also plan a goal impact on Finance (FQ-15).
  */
 const APPLICATION = 'Submit application';
 
@@ -26,8 +33,8 @@ test.describe('Journey, Connections, Awards and Life Dimensions', () => {
     await expect(h1(page)).toHaveText('Submit application');
   });
 
-  test('flow F: read the Finance relationship in Connections', async ({ page, plan }) => {
-    await withPossibleImpact(page, plan);
+  test('flow F: read the Finance relationship in Connections', async ({ page, atlasApi, plan }) => {
+    await addGoalImpact(atlasApi, plan);
     await page.goto('/connections');
     const main = page.getByRole('main');
     await expect(h1(page)).toHaveText('Connections');
@@ -38,8 +45,9 @@ test.describe('Journey, Connections, Awards and Life Dimensions', () => {
     await finance.click();
     const panel = main.getByRole('complementary');
     await expect(panel).toContainText('Selected relationship · Finance');
-    await expect(panel).toContainText('Potential financial effect');
-    await expect(panel).toContainText('No amount provided');
+    await expect(panel).toContainText(GOAL_IMPACT.title);
+    await expect(panel).toContainText(GOAL_IMPACT.amount);
+    await expect(panel).toContainText(GOAL_IMPACT.period);
 
     await panel.getByRole('link', { name: 'Review relationship' }).first().click();
     await expect(page).toHaveURL(new RegExp(`${plan.goalPath}$`));
@@ -129,6 +137,7 @@ for (const layout of LAYOUTS) {
       for (const { path, heading } of PAGES) {
         test(`${path} meets WCAG 2.2 AA without overflow (${theme})`, async ({
           page,
+          atlasApi,
           plan,
         }, testInfo) => {
           test.skip(
@@ -136,7 +145,7 @@ for (const layout of LAYOUTS) {
             'Other projects cover the desktop layout; Chromium covers every width.',
           );
           await page.addInitScript((value) => localStorage.setItem('atlas.theme', value), theme);
-          await withPossibleImpact(page, plan);
+          await addGoalImpact(atlasApi, plan);
           await page.goto(path);
           await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
           await expect(h1(page)).toHaveText(heading);
