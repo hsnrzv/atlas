@@ -119,6 +119,8 @@ is off. A `TitleStrategy` and a focus handler move focus to the page `h1` after 
 | `/journey`                                | `JourneyPage`                           | 10                 | `?range=3m\|6m\|1y\|3y`, `?dimension=`; agenda below 768 px         |
 | `/awards`                                 | `AwardsPage`                            | 11                 |                                                                     |
 | `/dimensions`, `/dimensions/:dimension`   | `DimensionsPage`, `DimensionDetailPage` | 13                 | `:dimension` is the `LifeDimensionKey`                              |
+| `/money`, `/money/projection`             | `MoneyPage`, `ProjectionPage`           | — (not in Figma)   | API `finance` (F6-4, F6-5); ADR-0006 amendment 2026-12-21           |
+| `/time`                                   | `TimePage`                              | — (not in Figma)   | API `capacity` (F6-6)                                               |
 | `/welcome`, `/welcome/setup`              | `WelcomePage`, `SetupPage`              | 14 Getting started | outside the shell; skippable                                        |
 | `/settings`, `/settings/companion`        | settings pages                          | 14 Companion       |                                                                     |
 | `/profile`, `/help`                       | placeholder pages                       | 04 (profile menu)  | reached from the profile menu and More                              |
@@ -192,8 +194,10 @@ never compute them. The in-memory fakes reproduce the Figma values for specs onl
 
 ### 6.4 What the frontend must not do
 
-- No invented financial amounts, rates or totals: finance values are absent and the UI says "Illustrative ·
-  unverified".
+- No invented or client-computed financial amounts, rates or totals. Money, Time, the projection and the My Atlas
+  tiles show the backend's figures as they are, each amount in its own currency; the client never converts, sums or
+  projects. A Destination impact in Connections is labelled "illustrative / unverified" while the backend marks it
+  unverified (FQ-15).
 - No AI-like text, scores or insights; companion copy is static (§9).
 - No demo, sample or placeholder plan data in any build; an empty account shows the empty states.
 
@@ -220,7 +224,7 @@ serves them and the frontend never computes them. A rejected or deferred element
 | FQ-12 | Accepted: `achievedWaypoints` on the goal detail and goal list (backend Phase 3)                                                              | not shown on Destination detail yet                                                                                                                          |
 | FQ-13 | Accepted: `noteCount` on every node of `GET …/tree` (backend Phase 3)                                                                         | not shown in the Step row yet                                                                                                                                |
 | FQ-14 | Accepted: timeline items with `date: null` and `progress`                                                                                     | Journey "Not placed yet" and marker progress                                                                                                                 |
-| FQ-15 | Split: associations served by `GET /connections` (backend Phase 5, BE-5.1); possible impacts need finance (Phase 6)                           | `/connections` on the backend, typed from the snapshot; `ConnectionImpact` stays proposed (`impact` is `null`); no amounts                                   |
+| FQ-15 | Done: `GET /connections` serves associations (backend BE-5.1) and goal impacts as possible impacts (backend Phase 6, BE-6.21)                 | `ConnectionImpact` is the backend shape (`impactId`, `goalId`, `title`, `category`, `state`, `money`, `frequency`, `effectiveFrom`, `effectiveTo`, `notes`)  |
 | FQ-16 | Accepted: `GET /rewards` returns the `Awards` model                                                                                           | Awards page                                                                                                                                                  |
 | FQ-17 | Accepted: onboarding step `areas`; ikigai areas carry `focused`                                                                               | setup saves focus areas; `IkigaiArea.focused`                                                                                                                |
 | FQ-18 | Accepted: a Waypoint with counted Steps follows them                                                                                          | the UI shows the returned status                                                                                                                             |
@@ -253,8 +257,9 @@ PLAN-FRONTEND D3: the frontend generates **types only** and keeps the thin hand-
   allowed goals without a Life Dimension and `ApiResponse` narrowed `primaryAreaKey`/`areaKey` to non-null; now the
   backend requires `primaryAreaKey` (create and patch) and backfilled older goals with Career, so the keys are
   non-null in the contract too (API-CONTRACT §9.5, §11.1).
-- `GET /connections` (backend BE-5.1) returns `GoalConnection` associations; its `impact` is typed `null` until the
-  backend adds possible impacts in Phase 6 (FQ-15), and the hand-written `ConnectionImpact` stays proposed until then.
+- `GET /connections` returns `GoalConnection` associations (backend BE-5.1) and, since backend Phase 6 (BE-6.21), a
+  possible impact per goal impact; `ConnectionImpact` follows the wire schema (FQ-15). The finance and capacity
+  adapters (`http-finance.repositories.ts`, F6-1) are typed from the same snapshot.
 
 | Command                    | What                                                                                                        |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------- |
@@ -473,8 +478,10 @@ WCAG 2.2 AA is a release gate:
 
 The browser suites (e2e, visual, performance) need the backend running on the local stage (§6.2); CI starts it with
 `.github/actions/local-backend`. `e2e/support/atlas.ts` gives every test its own owner through `X-Atlas-Dev-User`,
-waits for the seeded Destination and exposes it as the `plan` fixture. `withPossibleImpact` adds Figma's Finance relationship
-to the backend's `GET /connections` answer until backend Phase 6 (FQ-15); Loading and Error states are simulated by routing `/api`.
+waits for the seeded Destination and exposes it as the `plan` fixture. `addGoalImpact` plans the seeded Destination's tuition fees
+through `POST /finance/goal-impacts`, so Connections shows Figma's Finance relationship (FQ-15); its period lies in the
+future, so the My Atlas money tile stays empty and screenshots do not depend on the date. Loading and Error states are
+simulated by routing `/api`.
 
 Browser notes for the e2e suite (`e2e/support/`):
 

@@ -59,3 +59,21 @@ Life Dimension. Without a fixed mapping, UI copy, API names and code drift apart
 - `project-instruction.md` §3, §4, §5.2–§5.3, §11.5
 - `design-instructions.md` §1.2, §6.1, §6.4, §7
 - `atlas-microservices` `docs/architecture/API-CONTRACT.md` and `DOMAIN-MODULES.md`
+
+## Amendment 2026-12-21 (Money and Time, backend Phase 6)
+
+Backend Phase 6 adds the finance and capacity modules. Figma V3 has no frames for them, so the terms follow the
+existing vocabulary:
+
+| UI term (copy, navigation, routes)     | Domain / API / DB term                                             | Notes                                         |
+| -------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------- |
+| Money (`/money`)                       | finance (`/api/v1/finance/*`)                                      | baseline, impacts, projection                 |
+| Baseline                               | financial baseline: income sources, expenses, saving positions     | the owner's money today                       |
+| Destination impact                     | `GoalImpact` (`/finance/goal-impacts`); "Mark as real" = `realize` | what a Destination costs or brings            |
+| Projection, Scenario, saved projection | projection, `Scenario`, projection snapshot                        | month by month, per currency, never converted |
+| Time (`/time`)                         | capacity (`/api/v1/capacity/*`)                                    | availability, commitments, time plans         |
+| Money / Time tiles on My Atlas         | dashboard `moneySnapshot`, `timeCapacity`                          | shown when the backend sends them             |
+
+Primary navigation appends Money and Time after Life Dimensions; on mobile both are on the More page under "Your
+Atlas". Code naming is unchanged: features are `features/money` and `features/time`, models and adapters keep the API
+names (`FinanceRepository`, `CapacityRepository`).
