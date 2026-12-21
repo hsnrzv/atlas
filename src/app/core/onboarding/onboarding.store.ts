@@ -1,9 +1,13 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { Router, type CanActivateFn } from '@angular/router';
 import { firstValueFrom, type Observable } from 'rxjs';
-import type { Onboarding, OnboardingAreas } from '../models/onboarding';
+import type {
+  Onboarding,
+  OnboardingAreas,
+  OnboardingFinancialBaseline,
+} from '../models/onboarding';
 import { MY_ATLAS, WELCOME } from '../layout/navigation';
-import { writeErrorMessage } from '../data-access/data-error';
+import { writeFailure, type WriteFailure } from '../data-access/data-error';
 import { OnboardingRepository } from '../data-access/ports/onboarding.repository';
 
 /**
@@ -31,6 +35,13 @@ export class OnboardingStore {
     return this.write(this.repository.saveAreas(areas));
   }
 
+  /** Replaces the whole baseline; the field errors (`payload.…`) let the setup form point at its fields. */
+  async saveFinancialBaseline(
+    baseline: OnboardingFinancialBaseline | null,
+  ): Promise<WriteFailure | null> {
+    return this.attempt(this.repository.saveFinancialBaseline(baseline));
+  }
+
   complete(): Promise<string | null> {
     return this.write(this.repository.complete());
   }
@@ -40,11 +51,15 @@ export class OnboardingStore {
   }
 
   private async write(request: Observable<Onboarding>): Promise<string | null> {
+    return (await this.attempt(request))?.message ?? null;
+  }
+
+  private async attempt(request: Observable<Onboarding>): Promise<WriteFailure | null> {
     try {
       this.onboarding.set(await firstValueFrom(request));
       return null;
     } catch (error) {
-      return writeErrorMessage(error);
+      return writeFailure(error);
     }
   }
 }

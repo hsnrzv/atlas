@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { ATLAS_COMPANION_STORAGE_KEY } from '../../core/companion/companion-preferences.store';
 import { OnboardingStore } from '../../core/onboarding/onboarding.store';
+import { FinanceRepository } from '../../core/data-access/ports/finance.repository';
 import { OnboardingFlow } from './data-access/onboarding-flow';
 import { WelcomePage } from './welcome-page';
 
@@ -18,7 +19,12 @@ describe('WelcomePage', () => {
 
   function render() {
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), OnboardingFlow, { provide: OnboardingStore, useValue: store }],
+      providers: [
+        provideRouter([]),
+        OnboardingFlow,
+        { provide: OnboardingStore, useValue: store },
+        { provide: FinanceRepository, useValue: {} },
+      ],
     });
     const router = TestBed.inject(Router);
     const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);

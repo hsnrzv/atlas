@@ -44,6 +44,72 @@
     </a>
   </section>
 
+  @if (flow.moneyStepOffered()) {
+    <section class="section" aria-labelledby="atlas-setup-money">
+      <h2 class="section-title" id="atlas-setup-money">
+        <span class="number" aria-hidden="true">03</span> Money · Optional
+      </h2>
+      <p class="note">
+        Rough monthly figures let My Atlas show this month’s money. Add the details later on the
+        Money page.
+      </p>
+      @if (moneyOpen()) {
+        <div class="money" role="group" aria-labelledby="atlas-setup-money">
+          <mat-form-field appearance="outline" class="currency">
+            <mat-label>Currency</mat-label>
+            <input matInput autocomplete="off" [formField]="moneyForm.currency" />
+            <mat-hint>Three letters, for example EUR.</mat-hint>
+            @if (error(moneyForm.currency); as message) {
+              <mat-error>{{ message }}</mat-error>
+            }
+          </mat-form-field>
+          <div class="money-row">
+            <mat-form-field appearance="outline">
+              <mat-label>Monthly income</mat-label>
+              <input matInput inputmode="decimal" [formField]="moneyForm.income" />
+              @if (error(moneyForm.income); as message) {
+                <mat-error>{{ message }}</mat-error>
+              }
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Before or after tax</mat-label>
+              <mat-select [formField]="moneyForm.basis">
+                @for (option of basisOptions; track option.value) {
+                  <mat-option [value]="option.value">{{ option.label }}</mat-option>
+                }
+              </mat-select>
+              @if (error(moneyForm.basis); as message) {
+                <mat-error>{{ message }}</mat-error>
+              }
+            </mat-form-field>
+          </div>
+          <mat-form-field appearance="outline">
+            <mat-label>Monthly living costs</mat-label>
+            <input matInput inputmode="decimal" [formField]="moneyForm.expenses" />
+            @if (error(moneyForm.expenses); as message) {
+              <mat-error>{{ message }}</mat-error>
+            }
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Monthly savings</mat-label>
+            <input matInput inputmode="decimal" [formField]="moneyForm.savings" />
+            @if (error(moneyForm.savings); as message) {
+              <mat-error>{{ message }}</mat-error>
+            }
+          </mat-form-field>
+          <p class="note">Saved as monthly amounts from this month. Leave any of them empty.</p>
+          <button mat-button type="button" class="preferences" (click)="closeMoney()">
+            Leave out money
+          </button>
+        </div>
+      } @else {
+        <button mat-stroked-button type="button" class="preferences" (click)="moneyOpen.set(true)">
+          Add monthly figures
+        </button>
+      }
+    </section>
+  }
+
   @if (flow.error(); as message) {
     <atlas-plan-alert [message]="message" (dismissed)="flow.error.set(null)" />
   }

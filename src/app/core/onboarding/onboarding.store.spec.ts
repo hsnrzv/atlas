@@ -53,6 +53,17 @@ describe('OnboardingStore', () => {
     expect(store.onboarding()?.status).toBe('COMPLETED');
     expect(await store.reopen()).toBe('Not allowed.');
   });
+
+  it('reports the field errors of a rejected financial baseline', async () => {
+    const fieldErrors = { 'payload.incomeSources[0].money.amount': 'must be positive' };
+    const store = setup({
+      saveFinancialBaseline: () =>
+        throwError(() => new AtlasDataError('Check the amounts.', 'validation', { fieldErrors })),
+    });
+    expect(
+      await store.saveFinancialBaseline({ incomeSources: [], expenses: [], savingPositions: [] }),
+    ).toEqual({ message: 'Check the amounts.', fieldErrors });
+  });
 });
 
 describe.each(TEST_ADAPTERS)('OnboardingStore (%s adapter)', (adapter) => {
