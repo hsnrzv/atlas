@@ -1,0 +1,22 @@
+@use 'abstracts' as atlas;
+
+.content {
+  @include atlas.stack(var(--space-3));
+}
+
+.dates {
+  display: grid;
+  gap: 0 var(--space-3);
+
+  @include atlas.up(md) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.form-error {
+  color: var(--color-status-at-risk);
+
+  &:empty {
+    display: none;
+  }
+}

@@ -329,7 +329,8 @@ content are built against Figma V3.
       open session endpoints are FQ-22 (frontend.md §6.5).
 - [x] **F4-6** E2E against the real backend in CI. Done 2026-11-30: e2e, visual and performance suites run against
       the backend on the local stage (`.github/actions/local-backend`); every test has its own user
-      (`X-Atlas-Dev-User`) with the backend-seeded demo Destination. Connections are stubbed until FQ-15. Real data
+      (`X-Atlas-Dev-User`) with the backend-seeded demo Destination. Connections were stubbed until FQ-15; since
+      2026-12-21 (F6-1) the suites plan a real goal impact instead. Real data
       exposed touch-target and focus-obscured gaps, fixed in the same change.
 - [x] **F4-7** Remove the mock adapter from non-development builds; CI bundle check. Done 2026-11-17 (roadmap
       phase 9): guard in CI, image build and native jobs, with a self-test on the `performance` build and an ESLint
@@ -341,7 +342,8 @@ content are built against Figma V3.
 
 - **Phase 5:** visualization spike and ADR-0004 acceptance → `ChartHost`, `JourneyTimeline`, `DeadlineCalendar`, each
   with a text/list alternative; dense-data and narrow-viewport tests.
-- **Phase 6:** finance baseline and planned impacts UI, capacity warning (explanatory).
+- **Phase 6:** finance baseline and planned impacts UI, capacity warning (explanatory). Started 2026-12-21 after
+  backend Phase 6 (`atlas-microservices` PR #29); see the checklist below.
 - **Phase 7:** export UI (roadmap PNG/JPEG, calendar PDF); renderer spike (§21.8).
 - **Phase 8:** domain extension features (career, property, fitness, freelance, trading learning, hobbies,
   relationship) as separate lazy features.
@@ -349,6 +351,29 @@ content are built against Figma V3.
   `3rdpartylicenses.txt` and the OFL texts); PWA service worker decision (D6); production CSP review.
 - **Phase 10:** `@capacitor/ios` and `@capacitor/android` projects, plugins (secure storage, browser), splash/icon
   from `design/exports/capacitor`, `mobile-validation.yml`, store metadata.
+
+### Phase 6 — Money and Time (backend finance and capacity)
+
+UI names follow the ADR-0006 amendment of 2026-12-21: Money is the API's finance, Time its capacity. Figma V3 has no
+frames for them; the pages reuse the existing cards, lists, dialogs and states. Every amount is the backend's, in its
+own currency; the client never converts, sums or projects (frontend.md §6.4).
+
+- [x] **F6-1** Contract: wire types regenerated from the backend snapshot; finance and capacity models, ports and HTTP
+      adapters; `ConnectionImpact` reshaped to the backend's goal impact (FQ-15). The e2e possible-impact stub is
+      replaced by a goal impact planned through the API. Done 2026-12-21.
+- [x] **F6-2** My Atlas: Money tile (`moneySnapshot`, this month per currency) and Time tile (`timeCapacity`, this
+      week), each with an empty state linking to its page. Done 2026-12-21.
+- [x] **F6-3** Onboarding: optional `financial-baseline` step in setup (monthly income, expenses and saving in one
+      currency); left blank, the step is not sent and the baseline stays empty. Done 2026-12-21.
+- [x] **F6-4** `/money`: baseline (income, expenses, savings and investments) and Destination impacts grouped by
+      Destination; add, edit, remove, "Mark as real" (`realize`). The Destination form points to Money and Time.
+      Done 2026-12-21.
+- [x] **F6-5** `/money/projection`: month-by-month projection per currency for the baseline, committed impacts and an
+      optional scenario, with assumptions and the inputs counted or left out; scenarios (assumptions, picked impacts)
+      and saved projections. Done 2026-12-21.
+- [x] **F6-6** `/time`: week summary, weekly availability, commitments and per-Destination time plans; durations in
+      whole minutes; availability and plans are saved as whole lists. Done 2026-12-21.
+- [ ] **F6-7** Figma frames for Money and Time, then visual and performance coverage of the new pages.
 
 ## 12. Open decisions (recommended default · trade-offs)
 

@@ -34,7 +34,7 @@ const association: GoalConnection = {
 };
 
 const impact: GoalConnection = {
-  id: 'g1:FINANCE:impact',
+  id: 'g1:IMPACT:i1',
   goalId: 'g1',
   goalTitle: 'Master’s degree',
   areaKey: 'FINANCE',
@@ -42,13 +42,16 @@ const impact: GoalConnection = {
   primary: false,
   verified: false,
   impact: {
-    title: 'Potential financial effect',
-    description: 'Fees could affect Finance.',
-    subject: 'Programme / fees',
-    subjectConfirmed: false,
-    money: null,
-    effectiveFrom: null,
-    assumptions: 'Fees are unknown.',
+    impactId: 'i1',
+    goalId: 'g1',
+    title: 'Tuition fees',
+    category: 'EXPENSE',
+    state: 'PLANNED',
+    money: { amount: '1500.00', currency: 'EUR' },
+    frequency: 'QUARTERLY',
+    effectiveFrom: { date: '2027-10-01', precision: 'MONTH' },
+    effectiveTo: null,
+    notes: 'Fees are an estimate.',
   },
 };
 
@@ -97,15 +100,40 @@ describe('connections view model', () => {
     expect(connectRequest(vm, 'goal:g1', 'area:NOPE')).toBeNull();
   });
 
-  it('never invents an amount or a period', () => {
+  it('shows the goal impact as the backend sends it', () => {
     const vm = toConnectionsVm([impact], [goal], ALL, 'en-US');
+    const [relationship] = vm.relationships;
 
-    expect(vm.relationships[0].kindLabel).toBe('Possible impact · illustrative / unverified');
-    expect(vm.relationships[0].facts).toEqual([
-      { label: 'Programme / fees', value: 'Not confirmed' },
-      { label: 'Amount', value: 'No amount provided' },
-      { label: 'Period', value: 'Not set' },
+    expect(relationship.kindLabel).toBe('Possible impact · illustrative / unverified');
+    expect(relationship.title).toBe('Tuition fees');
+    expect(relationship.summary).toMatch(/^Expense · Planned\. /);
+    expect(relationship.facts).toEqual([
+      { label: 'Amount', value: '€1,500.00' },
+      { label: 'Frequency', value: 'Quarterly' },
+      { label: 'Period', value: 'From October 2027' },
     ]);
+    expect(relationship.assumptions).toBe('Fees are an estimate.');
+  });
+
+  it('shows a closed period and no assumptions without notes', () => {
+    const closed: GoalConnection = {
+      ...impact,
+      verified: true,
+      impact: {
+        ...impact.impact!,
+        state: 'COMMITTED',
+        effectiveTo: { date: '2028-09-30', precision: 'MONTH' },
+        notes: null,
+      },
+    };
+    const [relationship] = toConnectionsVm([closed], [goal], ALL, 'en-US').relationships;
+
+    expect(relationship.kindLabel).toBe('Possible impact · confirmed');
+    expect(relationship.facts[2]).toEqual({
+      label: 'Period',
+      value: 'October 2027 – September 2028',
+    });
+    expect(relationship.assumptions).toBeNull();
   });
 
   it('filters by relationship and dimension', () => {
@@ -137,7 +165,7 @@ describe('connections view model', () => {
     const vm = toConnectionsVm([association, impact], [goal], ALL, 'en-US');
 
     expect(selectedRelationships(vm, 'area:FINANCE').map((item) => item.id)).toEqual([
-      'g1:FINANCE:impact',
+      'g1:IMPACT:i1',
     ]);
     expect(selectedRelationships(vm, 'goal:g1')).toHaveLength(2);
     expect(selectedLabel(vm, 'area:FINANCE')).toBe('Finance');

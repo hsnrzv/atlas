@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import type { Observable } from 'rxjs';
-import type { GoalConnection } from '../../../models/connection';
+import type { ConnectionImpact, GoalConnection } from '../../../models/connection';
 import { ConnectionRepository } from '../../ports/connection.repository';
 import { fakeRead } from './in-memory-io';
 import { InMemoryPlanState } from './in-memory-plan-state';
@@ -8,24 +8,25 @@ import { FakeResponder } from './fake-responder';
 import { SAMPLE_GOAL_ID } from './fixture-plan';
 
 /**
- * The sample's illustrative, unverified Finance impact (Figma page 09 Selected relationship). No amount and no
- * period: the frontend never invents money (frontend.md §6.4). Spec-only.
+ * The sample's planned tuition fees (Figma page 09 Selected relationship): a goal impact the owner entered, still
+ * `PLANNED`, so the connection is unverified. Spec-only.
  */
-export const SAMPLE_FINANCE_IMPACT = {
-  title: 'Potential financial effect',
-  description:
-    'Tuition or study costs could affect Finance. This is a possibility to review, not a predicted outcome.',
-  subject: 'Programme / fees',
-  subjectConfirmed: false,
-  money: null,
-  effectiveFrom: null,
-  assumptions:
-    'Programme choice, fees and funding are still unknown. Confirm these before treating this as a financial commitment.',
-} as const;
+export const SAMPLE_FINANCE_IMPACT: ConnectionImpact = {
+  impactId: 'impact-tuition',
+  goalId: SAMPLE_GOAL_ID,
+  title: 'Tuition fees',
+  category: 'EXPENSE',
+  state: 'PLANNED',
+  money: { amount: '1500.00', currency: 'EUR' },
+  frequency: 'QUARTERLY',
+  effectiveFrom: { date: '2027-10-01', precision: 'MONTH' },
+  effectiveTo: null,
+  notes: 'Programme choice and funding are still open; the fee is the published estimate.',
+};
 
 /**
  * Spec-only Connections adapter (F2-9, FQ-15): one association per Destination with its primary and secondary
- * dimensions, plus the sample's possible Finance impact. Never referenced by production builds.
+ * dimensions, plus the sample's goal impact on Finance (BE-6.21). Never referenced by production builds.
  */
 @Injectable({ providedIn: 'root' })
 export class InMemoryConnectionRepository extends ConnectionRepository {
@@ -58,7 +59,7 @@ export class InMemoryConnectionRepository extends ConnectionRepository {
             ? [
                 ...associations,
                 {
-                  id: `${goal.id}:FINANCE:impact`,
+                  id: `${goal.id}:IMPACT:${SAMPLE_FINANCE_IMPACT.impactId}`,
                   goalId: goal.id,
                   goalTitle: goal.title,
                   areaKey: 'FINANCE',

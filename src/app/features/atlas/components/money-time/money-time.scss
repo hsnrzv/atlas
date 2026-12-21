@@ -1,0 +1,100 @@
+@use 'abstracts' as atlas;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.title {
+  @include atlas.style(h3);
+}
+
+// Side by side from 768 px, like the Recent progress columns.
+.tiles {
+  display: grid;
+  gap: var(--space-4);
+
+  @include atlas.up(md) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-6);
+  }
+}
+
+.tile {
+  @include atlas.card;
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.tile-header {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.tile-title {
+  @include atlas.style(h4);
+}
+
+.tile-period {
+  color: var(--color-text-secondary);
+}
+
+.figures {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.figure {
+  display: flex;
+  gap: var(--space-4);
+  justify-content: space-between;
+
+  dt {
+    color: var(--color-text-secondary);
+  }
+
+  dd {
+    @include atlas.tabular-numbers;
+
+    margin: 0;
+    font-weight: var(--typescale-control-font-weight);
+  }
+
+  &.is-negative dd {
+    color: var(--color-status-at-risk);
+  }
+}
+
+.conflicts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.conflict {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  color: var(--color-text-primary);
+
+  atlas-icon {
+    flex: none;
+    margin-block-start: var(--space-1);
+    color: var(--color-status-at-risk);
+  }
+}
+
+.tile-link {
+  align-self: flex-start;
+  margin-block-start: auto;
+}

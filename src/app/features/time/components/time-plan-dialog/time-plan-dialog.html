@@ -1,0 +1,51 @@
+<h2 mat-dialog-title>{{ data.initial ? 'Edit time plan' : 'Plan time' }}</h2>
+<form class="form" novalidate (submit)="save($event)">
+  <mat-dialog-content class="content">
+    <p class="atlas-text-secondary">Weekly time for {{ data.goalTitle }}.</p>
+    <mat-form-field appearance="outline">
+      <mat-label>For</mat-label>
+      <mat-select [formField]="plan.nodeId">
+        <mat-option value="">The whole Destination</mat-option>
+        @for (option of data.nodeOptions; track option.id) {
+          <mat-option [value]="option.id">{{ option.label }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Minutes a week</mat-label>
+      <input matInput inputmode="numeric" [formField]="plan.minutes" />
+      <mat-hint>{{ hint(model().minutes) }}</mat-hint>
+      @if (error(plan.minutes); as message) {
+        <mat-error>{{ message }}</mat-error>
+      }
+    </mat-form-field>
+    <div class="dates">
+      <mat-form-field appearance="outline">
+        <mat-label>From</mat-label>
+        <input matInput type="date" [formField]="plan.periodFrom" />
+        @if (error(plan.periodFrom); as message) {
+          <mat-error>{{ message }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Until · optional</mat-label>
+        <input matInput type="date" [formField]="plan.periodTo" />
+        @if (error(plan.periodTo); as message) {
+          <mat-error>{{ message }}</mat-error>
+        }
+      </mat-form-field>
+    </div>
+    <mat-form-field appearance="outline">
+      <mat-label>Notes · optional</mat-label>
+      <textarea matInput rows="2" [formField]="plan.notes"></textarea>
+      @if (error(plan.notes); as message) {
+        <mat-error>{{ message }}</mat-error>
+      }
+    </mat-form-field>
+    <p class="form-error" role="alert">{{ formError() }}</p>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Cancel</button>
+    <button mat-flat-button type="submit" [disabled]="saving()">Save</button>
+  </mat-dialog-actions>
+</form>

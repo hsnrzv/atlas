@@ -84,6 +84,21 @@ describe('HTTP read-model adapters', () => {
       status: 'SKIPPED',
       payload: null,
     });
+    void firstValueFrom(
+      onboarding.saveFinancialBaseline({ incomeSources: [], expenses: [], savingPositions: [] }),
+    );
+    const baseline = backend.expectOne('/api/v1/onboarding/steps/financial-baseline').request;
+    expect(baseline.method).toBe('PUT');
+    expect(baseline.headers.has('If-Match')).toBe(false);
+    expect(baseline.body).toEqual({
+      status: 'COMPLETED',
+      payload: { incomeSources: [], expenses: [], savingPositions: [] },
+    });
+    void firstValueFrom(onboarding.saveFinancialBaseline(null));
+    expect(backend.expectOne('/api/v1/onboarding/steps/financial-baseline').request.body).toEqual({
+      status: 'SKIPPED',
+      payload: null,
+    });
     void firstValueFrom(onboarding.complete());
     void firstValueFrom(onboarding.reopen());
     backend.expectOne('/api/v1/onboarding/complete');

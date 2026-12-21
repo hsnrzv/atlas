@@ -22,6 +22,7 @@ import { AtlasPageHeader } from '../../shared/ui/page-header/page-header';
 import { AtlasProgress } from '../../shared/ui/progress/progress';
 import { AtlasGlanceSummary } from './components/glance-summary/glance-summary';
 import { AtlasHero } from './components/hero/atlas-hero';
+import { AtlasMoneyTime } from './components/money-time/money-time';
 import { AtlasOverviewStore } from './data-access/atlas-overview.store';
 
 /** My Atlas (F2-3b, Figma page 05): Overview, Empty, Loading and Error. */
@@ -34,6 +35,7 @@ import { AtlasOverviewStore } from './data-access/atlas-overview.store';
     AtlasGlanceSummary,
     AtlasHero,
     AtlasIcon,
+    AtlasMoneyTime,
     AtlasNextWaypointCard,
     AtlasPageHeader,
     AtlasProgress,

@@ -1,0 +1,30 @@
+@let vm = table();
+<div class="scroll" role="region" tabindex="0" [attr.aria-label]="vm.caption">
+  <table class="table">
+    <caption class="caption">
+      {{
+        vm.caption
+      }}
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col" class="corner"><span class="atlas-visually-hidden">Figure</span></th>
+        @for (month of vm.months; track $index) {
+          <th scope="col">{{ month }}</th>
+        }
+        <th scope="col" class="total">Total</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of vm.rows; track row.label) {
+        <tr [class.is-result]="row.result">
+          <th scope="row">{{ row.label }}</th>
+          @for (cell of row.cells; track $index) {
+            <td [class.is-negative]="cell.negative">{{ cell.text }}</td>
+          }
+          <td class="total" [class.is-negative]="row.total.negative">{{ row.total.text }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

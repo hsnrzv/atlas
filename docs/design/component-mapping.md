@@ -56,6 +56,9 @@ the closest Tabler outline, chosen by a side-by-side visual comparison.
 | settings, help, bell, user            | present                                      | present                                                               | unchanged                                                            |
 | status chips (Foundations `214:1794`) | `status-*`                                   | circle-check, progress, hourglass, alert-triangle, ban, circle-dashed | `check`, `loader-2`, `calendar-week`, `alert-circle`, `lock`, `flag` |
 
+Money and Time (backend Phase 6, ADR-0006 amendment 2026-12-21) have no Figma glyph; they use the Tabler outlines
+`coins` (`money`) and `clock` (`time`) until the designer adds them.
+
 Life Dimension glyphs stay as in `design-tokens.json → lifeDimensions.icons` (rendered via `<atlas-icon>`). Icons next to text are `aria-hidden`; icon-only controls get
 an accessible name.
 

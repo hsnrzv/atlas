@@ -1,0 +1,47 @@
+<h2 mat-dialog-title>{{ heading() }}</h2>
+<form class="form" novalidate (submit)="save($event)">
+  <mat-dialog-content class="content">
+    <mat-form-field appearance="outline">
+      <mat-label>Name</mat-label>
+      <input matInput [formField]="scenario.name" />
+      @if (error(scenario.name); as message) {
+        <mat-error>{{ message }}</mat-error>
+      }
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Assumptions · optional</mat-label>
+      <textarea matInput rows="3" [formField]="scenario.notes"></textarea>
+      <mat-hint>What has to be true for this to happen?</mat-hint>
+      @if (error(scenario.notes); as message) {
+        <mat-error>{{ message }}</mat-error>
+      }
+    </mat-form-field>
+    <fieldset class="group">
+      <legend class="legend">Destination impacts in this scenario</legend>
+      @if (data.impacts.length) {
+        <ul class="choices">
+          @for (impact of data.impacts; track impact.id) {
+            <li>
+              <mat-checkbox
+                [checked]="included(impact.id)"
+                (change)="toggle(impact.id, $event.checked)"
+                >{{ impact.label }}</mat-checkbox
+              >
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="secondary">
+          No planned impacts yet. Add them on the Baseline and impacts view first.
+        </p>
+      }
+    </fieldset>
+    <p class="form-error" role="alert">{{ formError() }}</p>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Cancel</button>
+    <button mat-flat-button type="submit" [disabled]="saving()">
+      {{ data.scenario ? 'Save changes' : 'Create scenario' }}
+    </button>
+  </mat-dialog-actions>
+</form>

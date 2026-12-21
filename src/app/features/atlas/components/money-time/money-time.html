@@ -1,0 +1,72 @@
+<h2 class="title" [id]="titleId">This month and this week</h2>
+<div class="tiles">
+  <article class="tile" [attr.aria-labelledby]="moneyId">
+    <header class="tile-header">
+      <atlas-icon name="money" />
+      <h3 class="tile-title" [id]="moneyId">
+        {{ moneyLink.label }}
+        @if (money(); as month) {
+          <span class="tile-period">· {{ month.title }}</span>
+        }
+      </h3>
+    </header>
+    @if (money(); as month) {
+      @for (block of month.currencies; track block.currency) {
+        <dl class="figures" [attr.aria-label]="block.currency">
+          @for (item of block.figures; track item.label) {
+            <div class="figure" [class.is-negative]="item.negative">
+              <dt>{{ item.label }}</dt>
+              <dd>{{ item.value }}</dd>
+            </div>
+          }
+        </dl>
+        @if (block.planned; as planned) {
+          <p class="atlas-caption atlas-text-secondary">{{ planned }}</p>
+        }
+      }
+    } @else {
+      <p class="atlas-text-secondary">No income, expenses or Destination impacts this month yet.</p>
+    }
+    <a class="tile-link" [routerLink]="moneyLink.path">Open {{ moneyLink.label }}</a>
+  </article>
+
+  <article class="tile" [attr.aria-labelledby]="timeId">
+    <header class="tile-header">
+      <atlas-icon name="time" />
+      <h3 class="tile-title" [id]="timeId">
+        {{ timeLink.label }}
+        @if (time(); as week) {
+          <span class="tile-period">· {{ week.title }}</span>
+        }
+      </h3>
+    </header>
+    @if (time(); as week) {
+      <dl class="figures">
+        @for (item of week.figures; track item.label) {
+          <div class="figure" [class.is-negative]="item.negative">
+            <dt>{{ item.label }}</dt>
+            <dd>{{ item.value }}</dd>
+          </div>
+        }
+      </dl>
+      @if (week.estimates; as estimates) {
+        <p class="atlas-caption atlas-text-secondary">{{ estimates }}</p>
+      }
+      @if (week.conflicts.length) {
+        <ul class="conflicts" role="list">
+          @for (conflict of week.conflicts; track $index) {
+            <li class="conflict">
+              <atlas-icon name="alert" size="xs" />
+              <span
+                ><strong>{{ conflict.label }}.</strong> {{ conflict.message }}</span
+              >
+            </li>
+          }
+        </ul>
+      }
+    } @else {
+      <p class="atlas-text-secondary">No weekly availability or time plans yet.</p>
+    }
+    <a class="tile-link" [routerLink]="timeLink.path">Open {{ timeLink.label }}</a>
+  </article>
+</div>

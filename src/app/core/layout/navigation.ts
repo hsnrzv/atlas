@@ -43,6 +43,10 @@ export const DIMENSIONS: AtlasNavLink = {
   path: '/dimensions',
   icon: 'life-dimensions',
 };
+/** Phase 6: the finance baseline, Destination impacts and projections (API `finance`). */
+export const MONEY: AtlasNavLink = { label: 'Money', path: '/money', icon: 'money' };
+/** Phase 6: weekly time capacity, commitments and time plans (API `capacity`). */
+export const TIME: AtlasNavLink = { label: 'Time', path: '/time', icon: 'time' };
 export const SETTINGS: AtlasNavLink = { label: 'Settings', path: '/settings', icon: 'settings' };
 export const PROFILE: AtlasNavLink = { label: 'Profile', path: '/profile', icon: 'profile' };
 export const HELP: AtlasNavLink = { label: 'Help', path: '/help', icon: 'help' };
@@ -60,6 +64,8 @@ export const PRIMARY_NAV: readonly AtlasNavLink[] = [
   JOURNEY,
   AWARDS,
   DIMENSIONS,
+  MONEY,
+  TIME,
 ];
 
 /** Sidebar and rail, bottom group. */
@@ -73,7 +79,7 @@ export const MORE_GROUPS: readonly {
   readonly label: string;
   readonly links: readonly AtlasNavLink[];
 }[] = [
-  { label: 'Your Atlas', links: [WAYPOINTS, STEPS, CONNECTIONS, DIMENSIONS] },
+  { label: 'Your Atlas', links: [WAYPOINTS, STEPS, CONNECTIONS, DIMENSIONS, MONEY, TIME] },
   { label: 'Your space', links: [SETTINGS, PROFILE, HELP] },
 ];
 

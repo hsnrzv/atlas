@@ -1,3 +1,4 @@
+import type { FinancialBaselineDraft } from './finance';
 import type { IsoInstant } from './planned-date';
 import type { IkigaiAreaKey } from './life-dimension';
 
@@ -27,3 +28,6 @@ export interface Onboarding {
 export interface OnboardingAreas {
   readonly areaKeys: readonly IkigaiAreaKey[];
 }
+
+/** Payload of `PUT /api/v1/onboarding/steps/financial-baseline` (BE-6.00): replaces the whole baseline. */
+export type OnboardingFinancialBaseline = FinancialBaselineDraft;

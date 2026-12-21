@@ -3,14 +3,23 @@ import { map, type Observable, switchMap } from 'rxjs';
 import type { AwardItem, Awards } from '../../models/awards';
 import type { GoalConnection } from '../../models/connection';
 import type { Dashboard } from '../../models/dashboard';
-import type { Onboarding, OnboardingAreas } from '../../models/onboarding';
+import type {
+  Onboarding,
+  OnboardingAreas,
+  OnboardingFinancialBaseline,
+} from '../../models/onboarding';
 import type { Timeline, TimelineQuery } from '../../models/timeline';
 import { AwardRepository } from '../ports/award.repository';
 import { ConnectionRepository } from '../ports/connection.repository';
 import { DashboardRepository } from '../ports/dashboard.repository';
 import { OnboardingRepository } from '../ports/onboarding.repository';
 import { TimelineRepository } from '../ports/timeline.repository';
-import type { ApiQuery, ApiResponse, OnboardingStepRequest } from './api-types';
+import type {
+  ApiQuery,
+  ApiResponse,
+  FinancialBaselineRequest,
+  OnboardingStepRequest,
+} from './api-types';
 import { AtlasApi } from './atlas-api';
 
 /** `GET /api/v1/dashboard` (F4-1). */
@@ -35,8 +44,8 @@ export class HttpTimelineRepository extends TimelineRepository {
 }
 
 /**
- * `GET /api/v1/connections` (API-CONTRACT §9.7b, backend BE-5.1): a plain array of associations; possible impacts
- * follow with backend Phase 6 (FQ-15).
+ * `GET /api/v1/connections` (API-CONTRACT §9.7b): a plain array of associations (BE-5.1) and goal impacts on Finance
+ * (BE-6.21, FQ-15).
  */
 @Injectable({ providedIn: 'root' })
 export class HttpConnectionRepository extends ConnectionRepository {
@@ -95,6 +104,17 @@ export class HttpOnboardingRepository extends OnboardingRepository {
       ? { status: 'COMPLETED', payload: { areaKeys: areas.areaKeys } }
       : { status: 'SKIPPED', payload: null };
     return this.api.put<ApiResponse<'Onboarding'>>(['onboarding', 'steps', 'areas'], body);
+  }
+
+  saveFinancialBaseline(baseline: OnboardingFinancialBaseline | null): Observable<Onboarding> {
+    const payload: FinancialBaselineRequest | null = baseline;
+    const body: OnboardingStepRequest = payload
+      ? { status: 'COMPLETED', payload }
+      : { status: 'SKIPPED', payload: null };
+    return this.api.put<ApiResponse<'Onboarding'>>(
+      ['onboarding', 'steps', 'financial-baseline'],
+      body,
+    );
   }
 
   complete(): Observable<Onboarding> {

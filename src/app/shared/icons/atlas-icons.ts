@@ -12,6 +12,8 @@ import {
   IconChevronDown,
   IconChevronRight,
   IconCircleX,
+  IconClock,
+  IconCoins,
   IconCompass,
   IconDots,
   IconFlag,
@@ -65,6 +67,9 @@ export const ATLAS_ICONS = {
   'journey-overview': IconRoute,
   'milestone-awards': IconAward,
   'life-dimensions': IconOrbit,
+  // Not in Figma V3: the Phase 6 areas Money (finance) and Time (capacity).
+  money: IconCoins,
+  time: IconClock,
 
   // Life Dimensions (must match design/tokens/design-tokens.json → lifeDimensions.icons).
   career: IconBriefcase,

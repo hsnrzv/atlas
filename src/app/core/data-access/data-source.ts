@@ -1,4 +1,5 @@
 import type { Provider } from '@angular/core';
+import { HttpCapacityRepository, HttpFinanceRepository } from './http/http-finance.repositories';
 import { HttpGoalRepository } from './http/http-goal.repository';
 import {
   HttpAwardRepository,
@@ -8,8 +9,10 @@ import {
   HttpTimelineRepository,
 } from './http/http-read.repositories';
 import { AwardRepository } from './ports/award.repository';
+import { CapacityRepository } from './ports/capacity.repository';
 import { ConnectionRepository } from './ports/connection.repository';
 import { DashboardRepository } from './ports/dashboard.repository';
+import { FinanceRepository } from './ports/finance.repository';
 import { GoalRepository } from './ports/goal.repository';
 import { OnboardingRepository } from './ports/onboarding.repository';
 import { TimelineRepository } from './ports/timeline.repository';
@@ -26,5 +29,7 @@ export function dataSourceProviders(): Provider[] {
     { provide: ConnectionRepository, useExisting: HttpConnectionRepository },
     { provide: AwardRepository, useExisting: HttpAwardRepository },
     { provide: OnboardingRepository, useExisting: HttpOnboardingRepository },
+    { provide: FinanceRepository, useExisting: HttpFinanceRepository },
+    { provide: CapacityRepository, useExisting: HttpCapacityRepository },
   ];
 }

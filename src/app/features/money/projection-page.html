@@ -1,0 +1,250 @@
+<atlas-page-header
+  [title]="title"
+  description="Month by month: what your baseline and planned Destinations add up to."
+/>
+<atlas-money-nav />
+
+@switch (store.state()) {
+  @case ('loading') {
+    <atlas-feedback-state
+      kind="loading"
+      title="Loading your projection"
+      description="Working through your baseline, impacts and scenarios."
+    />
+  }
+  @case ('error') {
+    <atlas-feedback-state
+      kind="error"
+      title="The projection could not load"
+      description="A connection issue does not change your saved plan. Try again."
+    >
+      <button mat-flat-button type="button" (click)="store.retry()">Retry</button>
+    </atlas-feedback-state>
+  }
+  @case ('ready') {
+    @if (projection(); as vm) {
+      <section
+        class="card"
+        aria-labelledby="atlas-projection-title"
+        [attr.aria-busy]="store.refreshing() || null"
+      >
+        <div class="section-head">
+          <h2 id="atlas-projection-title" class="section-title">Projection</h2>
+          <p class="secondary">{{ vm.scenario }} · {{ vm.heading }}</p>
+        </div>
+
+        @if (viewing(); as snapshot) {
+          <div class="banner" role="status">
+            <p>
+              Viewing saved projection <strong>{{ snapshot.title }}</strong>. Its figures do not
+              change.
+            </p>
+            <button mat-stroked-button type="button" (click)="closeSnapshot()">
+              Back to live projection
+            </button>
+          </div>
+        } @else {
+          <div class="controls">
+            <mat-form-field appearance="outline">
+              <mat-label>Scenario</mat-label>
+              <mat-select [value]="scenarioId()" (selectionChange)="setScenario($event.value)">
+                <mat-option value="">{{ baselineOnly }}</mat-option>
+                @for (scenario of scenarios(); track scenario.id) {
+                  <mat-option [value]="scenario.id">{{ scenario.name }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Starting</mat-label>
+              <mat-select [value]="from()" (selectionChange)="setFrom($event.value)">
+                @for (option of startOptions; track option.value) {
+                  <mat-option [value]="option.value">{{ option.label }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Months</mat-label>
+              <mat-select [value]="months()" (selectionChange)="setMonths($event.value)">
+                @for (option of monthOptions; track option) {
+                  <mat-option [value]="option">{{ option }} months</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          </div>
+        }
+
+        @for (table of vm.tables; track table.currency) {
+          <atlas-projection-table [table]="table" />
+        } @empty {
+          <p class="secondary">
+            Nothing to project yet. Add income, expenses or Destination impacts first.
+          </p>
+        }
+
+        @if (vm.assumptions.length) {
+          <div class="group">
+            <h3 class="group-title">Assumptions</h3>
+            <ul class="bullets">
+              @for (assumption of vm.assumptions; track $index) {
+                <li>{{ assumption }}</li>
+              }
+            </ul>
+          </div>
+        }
+
+        @if (vm.counted.length || vm.excluded.length) {
+          <details class="disclosure">
+            <summary>What this projection counts ({{ vm.counted.length }})</summary>
+            <ul class="items">
+              @for (input of vm.counted; track input.id) {
+                <li class="item">
+                  <div class="item-text">
+                    <p class="item-title">{{ input.name }}</p>
+                    <p class="secondary">{{ input.detail }}</p>
+                  </div>
+                  <p class="amount">{{ input.amount }}</p>
+                </li>
+              }
+            </ul>
+          </details>
+          @if (vm.excluded.length) {
+            <details class="disclosure">
+              <summary>Left out ({{ vm.excluded.length }})</summary>
+              <ul class="items">
+                @for (input of vm.excluded; track input.id) {
+                  <li class="item">
+                    <div class="item-text">
+                      <p class="item-title">{{ input.name }}</p>
+                      <p class="secondary">{{ input.detail }}</p>
+                    </div>
+                    <p class="amount">{{ input.amount }}</p>
+                  </li>
+                }
+              </ul>
+            </details>
+          }
+        }
+
+        @if (!viewing()) {
+          <form class="save" novalidate (submit)="saveSnapshot($event)">
+            <mat-form-field appearance="outline" class="save-label">
+              <mat-label>Label · optional</mat-label>
+              <input matInput [formField]="snapshotForm.label" />
+              @if (labelError(); as message) {
+                <mat-error>{{ message }}</mat-error>
+              }
+            </mat-form-field>
+            <button mat-stroked-button type="submit" [disabled]="saving()">
+              Save this projection
+            </button>
+          </form>
+        }
+      </section>
+
+      <section class="card" aria-labelledby="atlas-projection-scenarios">
+        <div class="group-head">
+          <div class="section-head">
+            <h2 id="atlas-projection-scenarios" class="section-title">Scenarios</h2>
+            <p class="secondary">
+              A scenario adds planned impacts that are not committed yet, so you can compare.
+            </p>
+          </div>
+          <button mat-flat-button type="button" (click)="addScenario()">New scenario</button>
+        </div>
+        @if (scenarios().length) {
+          <ul class="items">
+            @for (scenario of scenarios(); track scenario.id) {
+              <li class="item">
+                <div class="item-text">
+                  <p class="item-title">{{ scenario.name }}</p>
+                  <p class="secondary">
+                    {{ scenario.detail }}
+                    @if (scenario.selected) {
+                      · Shown above
+                    }
+                  </p>
+                  @if (scenario.notes; as notes) {
+                    <p class="caption">{{ notes }}</p>
+                  }
+                </div>
+                <div class="item-actions">
+                  @if (!scenario.selected) {
+                    <button mat-button type="button" (click)="setScenario(scenario.id)">
+                      Show<span class="atlas-visually-hidden"> {{ scenario.name }}</span>
+                    </button>
+                  }
+                  <button
+                    atlas-icon-button
+                    type="button"
+                    icon="edit"
+                    size="compact"
+                    appearance="ghost"
+                    [aria-label]="'Edit ' + scenario.name"
+                    (click)="editScenario(scenario)"
+                  ></button>
+                  <button
+                    atlas-icon-button
+                    type="button"
+                    icon="delete"
+                    size="compact"
+                    appearance="ghost"
+                    [aria-label]="'Delete ' + scenario.name"
+                    [disabled]="busy() === scenario.id"
+                    (click)="deleteScenario(scenario)"
+                  ></button>
+                </div>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="secondary">No scenarios yet.</p>
+        }
+      </section>
+
+      <section class="card" aria-labelledby="atlas-projection-snapshots">
+        <div class="section-head">
+          <h2 id="atlas-projection-snapshots" class="section-title">Saved projections</h2>
+          <p class="secondary">
+            A saved projection keeps its figures, even when your plan changes later.
+          </p>
+        </div>
+        @if (snapshots().length) {
+          <ul class="items">
+            @for (snapshot of snapshots(); track snapshot.id) {
+              <li class="item">
+                <div class="item-text">
+                  <p class="item-title">{{ snapshot.title }}</p>
+                  <p class="secondary">{{ snapshot.detail }}</p>
+                </div>
+                <div class="item-actions">
+                  @if (!snapshot.viewing) {
+                    <button
+                      mat-button
+                      type="button"
+                      [disabled]="busy() === snapshot.id"
+                      (click)="openSnapshot(snapshot)"
+                    >
+                      View<span class="atlas-visually-hidden"> {{ snapshot.title }}</span>
+                    </button>
+                  }
+                  <button
+                    atlas-icon-button
+                    type="button"
+                    icon="delete"
+                    size="compact"
+                    appearance="ghost"
+                    [aria-label]="'Delete ' + snapshot.title"
+                    [disabled]="busy() === snapshot.id"
+                    (click)="deleteSnapshot(snapshot)"
+                  ></button>
+                </div>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="secondary">Nothing saved yet.</p>
+        }
+      </section>
+    }
+  }
+}

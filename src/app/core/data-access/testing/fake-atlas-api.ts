@@ -11,6 +11,7 @@ import { catchError, defer, map, type Observable, of, switchMap, throwError } fr
 import { isSettableGoalStatus, type Goal } from '../../models/goal';
 import type { GoalDraft, GoalQuery, GoalSort, NodeDraft } from '../../models/goal-commands';
 import type { IkigaiAreaKey } from '../../models/life-dimension';
+import type { OnboardingAreas, OnboardingFinancialBaseline } from '../../models/onboarding';
 import type { OnboardingStepRequest } from '../http/api-types';
 import { API_BASE_URL } from '../http/api-config';
 import type { ProblemDetails } from '../http/problem-details';
@@ -389,9 +390,22 @@ export class FakeAtlasApi extends HttpBackend {
         return this.read(
           this.onboarding.saveAreas(
             body.status === 'COMPLETED'
-              ? { areaKeys: (body.payload?.areaKeys ?? []) as readonly IkigaiAreaKey[] }
+              ? {
+                  areaKeys: ((body.payload as OnboardingAreas | null)?.areaKeys ??
+                    []) as readonly IkigaiAreaKey[],
+                }
               : null,
           ),
+        );
+      }
+      case 'PUT steps/financial-baseline': {
+        const body = checkBody(
+          request.body,
+          BODY_KEYS.onboardingStep,
+        ) as unknown as OnboardingStepRequest;
+        const payload = body.payload as OnboardingFinancialBaseline | null;
+        return this.read(
+          this.onboarding.saveFinancialBaseline(body.status === 'COMPLETED' ? payload : null),
         );
       }
       case 'POST complete':

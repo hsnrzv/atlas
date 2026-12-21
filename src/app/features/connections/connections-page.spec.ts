@@ -52,14 +52,15 @@ describe.each(TEST_ADAPTERS)('ConnectionsPage (%s adapter)', (adapter) => {
     );
   });
 
-  it('reads the selected Finance relationship without inventing money', async () => {
+  it('reads the selected Finance impact with the amount the owner entered', async () => {
     const root = await render('sample', { view: 'graph', selected: 'area:FINANCE' });
     const panel = text(root.querySelector('aside'));
 
     expect(panel).toContain('Selected relationship · Finance');
-    expect(panel).toContain('Potential financial effect');
-    expect(panel).toContain('No amount provided');
-    expect(panel).toContain('Not set');
+    expect(panel).toContain('Tuition fees');
+    expect(panel).toContain('€1,500.00');
+    expect(panel).toContain('From October 2027');
+    expect(panel).toContain('Programme choice and funding are still open');
     expect(root.querySelector('aside a')?.getAttribute('href')).toBe(
       '/destinations/sample-goal-masters',
     );

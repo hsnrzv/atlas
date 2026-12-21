@@ -1,0 +1,53 @@
+<div class="header">
+  <h2 class="title" id="atlas-week-title">{{ summary().title }}</h2>
+  <div class="nav" role="group" aria-label="Choose the week">
+    <button mat-stroked-button type="button" (click)="previous.emit()">Previous week</button>
+    <button mat-stroked-button type="button" [disabled]="current()" (click)="thisWeek.emit()">
+      This week
+    </button>
+    <button mat-stroked-button type="button" (click)="next.emit()">Next week</button>
+  </div>
+</div>
+<p class="atlas-caption atlas-text-secondary">{{ summary().availability }}</p>
+
+<dl class="figures">
+  @for (item of summary().figures; track item.label) {
+    <div class="figure" [class.is-negative]="item.negative">
+      <dt>{{ item.label }}</dt>
+      <dd>{{ item.value }}</dd>
+    </div>
+  }
+</dl>
+
+@if (summary().conflicts.length) {
+  <ul class="conflicts" aria-label="Warnings">
+    @for (conflict of summary().conflicts; track $index) {
+      <li class="conflict">
+        <atlas-icon name="alert" size="xs" />
+        <span
+          ><strong>{{ conflict.label }}.</strong> {{ conflict.message }}</span
+        >
+      </li>
+    }
+  </ul>
+}
+
+<div class="lists">
+  @for (list of lists(); track list.title) {
+    <div class="list">
+      <h3 class="list-title">{{ list.title }}</h3>
+      @if (list.items.length) {
+        <ul class="items">
+          @for (item of list.items; track item.key) {
+            <li class="item">
+              <span>{{ item.title }}</span>
+              <span class="value"> {{ item.value }}</span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="atlas-caption atlas-text-secondary">{{ list.empty }}</p>
+      }
+    </div>
+  }
+</div>

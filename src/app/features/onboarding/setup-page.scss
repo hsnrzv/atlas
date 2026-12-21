@@ -46,3 +46,20 @@
 .preferences {
   align-self: flex-start;
 }
+
+.money {
+  @include atlas.stack(var(--space-2));
+}
+
+.currency {
+  max-width: 12rem;
+}
+
+.money-row {
+  display: grid;
+  gap: var(--space-2) var(--space-4);
+
+  @include atlas.up(md) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

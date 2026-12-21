@@ -1,0 +1,12 @@
+<nav class="nav" aria-label="Money views">
+  @for (link of links; track link.path) {
+    <a
+      class="link"
+      [routerLink]="link.path"
+      routerLinkActive="is-active"
+      ariaCurrentWhenActive="page"
+      [routerLinkActiveOptions]="{ exact: link.exact }"
+      >{{ link.label }}</a
+    >
+  }
+</nav>

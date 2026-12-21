@@ -76,9 +76,9 @@ describe('AtlasGoalFormDialog', () => {
     expect(host.querySelector('input')?.getAttribute('aria-invalid')).toBe('true');
   });
 
-  it('notes that money and time commitments are not part of the form', () => {
+  it('points to Money and Time for costs and hours', () => {
     expect(render().host.textContent).toContain(
-      'Financial values and time commitments are not set here yet.',
+      'Plan what this Destination costs or brings in Money, and the hours it needs in Time.',
     );
   });
 });
