@@ -7,6 +7,12 @@ import {
 } from '../../../shared/design-system/life-dimensions';
 import type { LifeDimensionKey } from '../../../shared/design-system/tokens.generated';
 import type { AtlasIconName } from '../../../shared/icons/atlas-icons';
+import {
+  FREQUENCY_LABELS,
+  IMPACT_CATEGORY_LABELS,
+  IMPACT_STATE_LABELS,
+  plannedPeriodText,
+} from '../../../shared/utils/finance-format';
 import { formatMoney } from '../../../shared/utils/money-format';
 import { goalStatusBadge, plannedDateText } from '../../../shared/utils/plan-format';
 import { formatPercent, progressDetail } from '../../../shared/utils/progress-format';
@@ -127,26 +133,16 @@ function toRelationship(connection: GoalConnection, locale: string): Relationshi
     ...base,
     line: 'dashed',
     title: impact.title,
-    summary: impact.description,
+    summary: `${IMPACT_CATEGORY_LABELS[impact.category]} · ${IMPACT_STATE_LABELS[impact.state]}. A planned effect of this destination on Finance; it does not change your actual baseline until it is realised.`,
     facts: [
-      ...(impact.subject
-        ? [
-            {
-              label: impact.subject,
-              value: impact.subjectConfirmed ? 'Confirmed' : 'Not confirmed',
-            },
-          ]
-        : []),
-      {
-        label: 'Amount',
-        value: impact.money ? formatMoney(impact.money, locale) : 'No amount provided',
-      },
+      { label: 'Amount', value: formatMoney(impact.money, locale) },
+      { label: 'Frequency', value: FREQUENCY_LABELS[impact.frequency] },
       {
         label: 'Period',
-        value: impact.effectiveFrom ? plannedDateText(impact.effectiveFrom, locale) : 'Not set',
+        value: plannedPeriodText(impact.effectiveFrom, impact.effectiveTo, locale),
       },
     ],
-    assumptions: impact.assumptions,
+    assumptions: impact.notes ?? null,
   };
 }
 

@@ -3,6 +3,7 @@ import { provideHttpClientTesting, HttpTestingController } from '@angular/common
 import { firstValueFrom } from 'rxjs';
 import { ATLAS_ENVIRONMENT, AtlasEnvironment } from '../config/atlas-environment';
 import { provideAtlasData } from './data-access.providers';
+import { HttpCapacityRepository, HttpFinanceRepository } from './http/http-finance.repositories';
 import { HttpGoalRepository } from './http/http-goal.repository';
 import {
   HttpAwardRepository,
@@ -12,8 +13,10 @@ import {
   HttpTimelineRepository,
 } from './http/http-read.repositories';
 import { AwardRepository } from './ports/award.repository';
+import { CapacityRepository } from './ports/capacity.repository';
 import { ConnectionRepository } from './ports/connection.repository';
 import { DashboardRepository } from './ports/dashboard.repository';
+import { FinanceRepository } from './ports/finance.repository';
 import { GoalRepository } from './ports/goal.repository';
 import { OnboardingRepository } from './ports/onboarding.repository';
 import { TimelineRepository } from './ports/timeline.repository';
@@ -40,6 +43,8 @@ describe('provideAtlasData', () => {
     expect(TestBed.inject(ConnectionRepository)).toBeInstanceOf(HttpConnectionRepository);
     expect(TestBed.inject(AwardRepository)).toBeInstanceOf(HttpAwardRepository);
     expect(TestBed.inject(OnboardingRepository)).toBeInstanceOf(HttpOnboardingRepository);
+    expect(TestBed.inject(FinanceRepository)).toBeInstanceOf(HttpFinanceRepository);
+    expect(TestBed.inject(CapacityRepository)).toBeInstanceOf(HttpCapacityRepository);
   });
 
   it('talks to the backend through the Atlas interceptor', async () => {

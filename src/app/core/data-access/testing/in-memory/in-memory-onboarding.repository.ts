@@ -1,6 +1,12 @@
 import { inject, Injectable } from '@angular/core';
 import type { Observable } from 'rxjs';
-import type { Onboarding, OnboardingAreas, OnboardingStep } from '../../../models/onboarding';
+import type {
+  Onboarding,
+  OnboardingAreas,
+  OnboardingFinancialBaseline,
+  OnboardingStep,
+  OnboardingStepKey,
+} from '../../../models/onboarding';
 import { OnboardingRepository } from '../../ports/onboarding.repository';
 import { fakeRead, fakeWrite } from './in-memory-io';
 import { InMemoryPlanState } from './in-memory-plan-state';
@@ -31,6 +37,8 @@ export class InMemoryOnboardingRepository extends OnboardingRepository {
         };
   /** Last saved focus areas, kept for "Run setup again". */
   areas: OnboardingAreas | null = null;
+  /** Last baseline saved through the `financial-baseline` step. */
+  financialBaseline: OnboardingFinancialBaseline | null = null;
 
   onboarding(): Observable<Onboarding> {
     return fakeRead(this.responder, 'onboarding', () => this.current);
@@ -39,10 +47,16 @@ export class InMemoryOnboardingRepository extends OnboardingRepository {
   saveAreas(areas: OnboardingAreas | null): Observable<Onboarding> {
     return fakeWrite(this.responder, this.state, () => {
       this.areas = areas;
-      return this.set({
-        status: this.current.status === 'COMPLETED' ? 'COMPLETED' : 'IN_PROGRESS',
-        steps: [{ key: 'areas', status: areas ? 'COMPLETED' : 'SKIPPED' }],
-      });
+      return this.saveStep('areas', !!areas);
+    });
+  }
+
+  saveFinancialBaseline(baseline: OnboardingFinancialBaseline | null): Observable<Onboarding> {
+    return fakeWrite(this.responder, this.state, () => {
+      if (baseline) {
+        this.financialBaseline = baseline;
+      }
+      return this.saveStep('financial-baseline', !!baseline);
     });
   }
 
@@ -62,6 +76,15 @@ export class InMemoryOnboardingRepository extends OnboardingRepository {
     return fakeWrite(this.responder, this.state, () =>
       this.set({ status: 'IN_PROGRESS', completedAt: null }),
     );
+  }
+
+  private saveStep(key: OnboardingStepKey, completed: boolean): Onboarding {
+    const step: OnboardingStep = { key, status: completed ? 'COMPLETED' : 'SKIPPED' };
+    const others = this.current.steps.filter((item) => item.key !== key);
+    return this.set({
+      status: this.current.status === 'COMPLETED' ? 'COMPLETED' : 'IN_PROGRESS',
+      steps: [...others, step],
+    });
   }
 
   private set(patch: Partial<Onboarding>): Onboarding {

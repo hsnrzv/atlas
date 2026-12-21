@@ -1,15 +1,16 @@
+import type { ImpactCategory, ImpactFrequency, ImpactState } from './finance';
 import type { GoalId } from './goal';
 import type { IkigaiAreaKey } from './life-dimension';
 import type { Money } from './money';
 import type { PlannedDate } from './planned-date';
 
 /**
- * Read model `GET /api/v1/connections` (API-CONTRACT §9.7b, FQ-15, Figma page 09). The backend serves the
- * associations since BE-5.1; possible impacts need finance impacts (§9.8, backend Phase 6), so `impact` is always
- * `null` until then and `ConnectionImpact` stays a proposal. The backend decides; the frontend only renders.
+ * Read model `GET /api/v1/connections` (API-CONTRACT §9.7b, FQ-15, Figma page 09). The backend decides; the
+ * frontend only renders.
  *
  * - `ASSOCIATION`: the Destination is assigned to the dimension (`primary` for `primaryAreaKey`).
- * - `POSSIBLE_IMPACT`: the Destination could affect the dimension; `verified: false` until the owner confirms it.
+ * - `POSSIBLE_IMPACT` (BE-6.21): a goal impact of the Destination on Finance; `verified` once the impact is
+ *   `COMMITTED` or `REALIZED`.
  */
 export type ConnectionKind = 'ASSOCIATION' | 'POSSIBLE_IMPACT';
 
@@ -25,15 +26,18 @@ export interface GoalConnection {
   readonly impact: ConnectionImpact | null;
 }
 
+/** The goal impact behind a `POSSIBLE_IMPACT` (`/finance/goal-impacts/{impactId}`). */
 export interface ConnectionImpact {
-  /** e.g. "Potential financial effect". */
+  readonly impactId: string;
+  readonly goalId: GoalId;
   readonly title: string;
-  readonly description: string;
-  /** What the impact depends on, e.g. "Programme / fees", and whether the owner has confirmed it. */
-  readonly subject: string | null;
-  readonly subjectConfirmed: boolean;
-  /** Never invented: `null` until the owner enters an amount (frontend.md §6.4). */
-  readonly money: Money | null;
-  readonly effectiveFrom: PlannedDate | null;
-  readonly assumptions: string | null;
+  readonly category: ImpactCategory;
+  readonly state: ImpactState;
+  /** The amount the owner entered; never invented (frontend.md §6.4). */
+  readonly money: Money;
+  readonly frequency: ImpactFrequency;
+  readonly effectiveFrom: PlannedDate;
+  readonly effectiveTo?: PlannedDate | null;
+  /** The owner's assumptions. */
+  readonly notes?: string | null;
 }

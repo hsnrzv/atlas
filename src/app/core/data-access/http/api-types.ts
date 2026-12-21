@@ -54,8 +54,44 @@ export type NotePatchRequest = Schemas['NotePatch'];
 
 /**
  * `PUT /onboarding/steps/{stepKey}` (API-CONTRACT §9.3, FQ-17): the step outcome plus its payload. The snapshot types
- * the payload as any JSON (`JsonNode`); the `areas` step sends the selected area keys.
+ * the payload as any JSON (`JsonNode`); the `areas` step sends the selected area keys and the `financial-baseline`
+ * step the whole baseline (`FinancialBaselineRequest`, BE-6.00).
  */
 export type OnboardingStepRequest = Schemas['OnboardingStepRequest'] & {
-  readonly payload: OnboardingAreas | null;
+  readonly payload: OnboardingAreas | FinancialBaselineRequest | null;
 };
+
+/** `PUT /finance/baseline`. */
+export type FinancialBaselineRequest = Schemas['FinancialBaselineRequest'];
+
+/** `POST /finance/goal-impacts`. */
+export type GoalImpactCreateRequest = Schemas['GoalImpactCreateRequest'];
+
+/**
+ * `PATCH /finance/goal-impacts/{impactId}` (JSON merge patch). The snapshot leaves out `null`, which clears an optional
+ * field (API-CONTRACT §3).
+ */
+export type GoalImpactPatchRequest = {
+  readonly [K in keyof Schemas['GoalImpactPatch']]?: Schemas['GoalImpactPatch'][K] | null;
+};
+
+/** `POST /finance/goal-impacts/{impactId}/realize`. */
+export type RealizeImpactRequest = Schemas['RealizeImpactRequest'];
+
+/** `POST /finance/scenarios` and `PUT /finance/scenarios/{scenarioId}`. */
+export type ScenarioRequest = Schemas['ScenarioRequest'];
+
+/** `POST /finance/projection-snapshots`. */
+export type ProjectionSnapshotRequest = Schemas['ProjectionSnapshotRequest'];
+
+/** `PUT /capacity/availability`. */
+export type CapacityAvailabilityRequest = Schemas['CapacityAvailabilityRequest'];
+
+/** `POST /capacity/commitments`. */
+export type CapacityCommitmentCreateRequest = Schemas['CapacityCommitmentCreateRequest'];
+
+/** `PATCH /capacity/commitments/{commitmentId}` (JSON merge patch). */
+export type CapacityCommitmentPatchRequest = Schemas['CapacityCommitmentPatch'];
+
+/** `PUT /capacity/plans/{goalId}`. */
+export type CapacityTimePlanRequest = Schemas['CapacityTimePlanRequest'];

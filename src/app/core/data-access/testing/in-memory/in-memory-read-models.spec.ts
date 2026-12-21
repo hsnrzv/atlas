@@ -98,14 +98,14 @@ describe('in-memory read models (spec-only fakes)', () => {
     expect(waypoints.items.every((item) => item.nodeType === 'MILESTONE')).toBe(true);
   });
 
-  it('serves the primary Career association and the unverified Finance impact without an amount', async () => {
+  it('serves the primary Career association and the planned, unverified Finance impact', async () => {
     const { connections } = setup();
     const list = await get(connections.connections());
     expect(list.map((item) => [item.areaKey, item.kind, item.primary, item.verified])).toEqual([
       ['CAREER', 'ASSOCIATION', true, true],
       ['FINANCE', 'POSSIBLE_IMPACT', false, false],
     ]);
-    expect(list[1].impact?.money).toBeNull();
+    expect(list[1].impact).toMatchObject({ title: 'Tuition fees', state: 'PLANNED' });
   });
 
   it('adds a secondary association through the goal write and checks the version', async () => {

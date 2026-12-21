@@ -1,3 +1,5 @@
+import type { DashboardTimeCapacity } from './capacity';
+import type { MoneySnapshot } from './finance';
 import type { GoalId, GoalReward } from './goal';
 import type { NodeAvailability, NodeId, NodeStatus, NodeType } from './goal-node';
 import type { IkigaiAreaKey } from './life-dimension';
@@ -16,10 +18,10 @@ export interface Dashboard {
   readonly lifeBalance: readonly LifeBalanceEntry[];
   readonly activeGoals: readonly DashboardGoal[];
   readonly upcomingDeadlines: readonly UpcomingDeadline[];
-  /** `null` until backend Phase 6. */
-  readonly moneySnapshot: null;
-  /** `null` until backend Phase 6. */
-  readonly timeCapacity: null;
+  /** BE-6.20: the current month's cash flow per currency; `null` without baseline items or impacts. */
+  readonly moneySnapshot: MoneySnapshot | null;
+  /** BE-6.21: this week's time; `null` without availability, commitments, plans or effort estimates. */
+  readonly timeCapacity: DashboardTimeCapacity | null;
   readonly recentAchievements: readonly RecentAchievement[];
   /** FQ-4: Steps currently in progress, newest first. */
   readonly inProgress: readonly DashboardNodeRef[];
