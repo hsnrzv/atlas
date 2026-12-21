@@ -8,7 +8,12 @@ import { DashboardRepository } from '../../core/data-access/ports/dashboard.repo
 import type { Dashboard } from '../../core/models/dashboard';
 import { AtlasOverviewPage } from './atlas-overview-page';
 import { AtlasOverviewStore } from './data-access/atlas-overview.store';
-import { emptyDashboard, testDashboard } from './testing/dashboard.fixture';
+import {
+  emptyDashboard,
+  testDashboard,
+  testMoneySnapshot,
+  testTimeCapacity,
+} from './testing/dashboard.fixture';
 
 /** Answers each request with the next response; the last one repeats. */
 class ScriptedDashboardRepository extends DashboardRepository {
@@ -91,6 +96,21 @@ describe('AtlasOverviewPage', () => {
       'Completed · Waypoint Run 10 km',
     ]);
     expect(text(root.querySelector('.timing'))).toContain('Progress reflects completed Steps.');
+    expect(root.querySelector('atlas-money-time')).toBeNull();
+  });
+
+  it('shows this month and this week once the backend reports them', async () => {
+    const { root } = await render([
+      () =>
+        of(testDashboard({ moneySnapshot: testMoneySnapshot(), timeCapacity: testTimeCapacity() })),
+    ]);
+
+    const tiles = root.querySelector('atlas-money-time');
+    expect(text(tiles?.querySelector('h2'))).toBe('This month and this week');
+    expect(Array.from(tiles?.querySelectorAll('h3') ?? [], text)).toEqual([
+      'Money · November 2026',
+      'Time · Week of Nov 16 – 22',
+    ]);
   });
 
   it('shows the Error state with Retry, and recovers', async () => {

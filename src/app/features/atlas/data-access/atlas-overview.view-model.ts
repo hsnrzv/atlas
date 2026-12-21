@@ -7,6 +7,8 @@ import type { LifeDimensionKey } from '../../../shared/design-system/tokens.gene
 import type { NextWaypointVm } from '../../../shared/ui/next-waypoint-card/next-waypoint-card';
 import { formatPlannedDate, precisionLabel } from '../../../shared/utils/planned-date-format';
 import { percentValue, progressDetail } from '../../../shared/utils/progress-format';
+import type { MoneyTileVm, TimeTileVm } from '../components/money-time/money-time';
+import { toMoneyTileVm, toTimeTileVm } from './money-time.view-model';
 
 /**
  * Display model for My Atlas (Figma page 05). Built from the dashboard response by formatting only: every number is
@@ -28,6 +30,10 @@ export interface AtlasOverviewVm {
   readonly recent: readonly RecentVm[];
   readonly inProgress: readonly string[];
   readonly timing: string | null;
+  /** `null` until the owner has income, expenses, savings or Destination impacts in the current month. */
+  readonly money: MoneyTileVm | null;
+  /** `null` until the owner has availability, commitments, time plans or effort estimates. */
+  readonly time: TimeTileVm | null;
   readonly progressCaption: string;
   readonly policyCaption: string | null;
   /** Short summary shown beside the error when a refresh fails (page 05 Error). */
@@ -204,6 +210,8 @@ export function toAtlasOverviewVm(
     timing: goal.keyDates.length
       ? `${goal.keyDates.map((date) => keyDateText(date, locale)).join('. ')}.`
       : null,
+    money: toMoneyTileVm(dashboard.moneySnapshot, locale),
+    time: toTimeTileVm(dashboard.timeCapacity, locale),
     progressCaption: progressCaption(goal, achieved, percent),
     policyCaption: policyCaption(goal.progress),
     savedLines: savedLines(goal, dashboard.summary, percent, locale),

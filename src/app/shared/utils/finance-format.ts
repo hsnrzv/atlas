@@ -143,6 +143,9 @@ export function monthText(month: string, locale: string): string {
 /** A decimal string is negative; checks the sign only, never parses the amount. */
 export const isNegativeAmount = (amount: string): boolean => amount.trim().startsWith('-');
 
+/** "0", "0.00" or "-0.00"; reads the digits only, never parses the amount. */
+export const isZeroAmount = (amount: string): boolean => /^[-+]?0*(\.0*)?$/.test(amount.trim());
+
 /** "From October 2027" or "October 2027 – September 2028", as precise as the planned dates and no more. */
 export function plannedPeriodText(
   from: PlannedDate,

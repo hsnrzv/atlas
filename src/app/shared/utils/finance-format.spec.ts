@@ -1,6 +1,7 @@
 import {
   formatMinutes,
   isNegativeAmount,
+  isZeroAmount,
   labelOptions,
   monthText,
   plannedPeriodText,
@@ -31,6 +32,11 @@ describe('finance-format', () => {
   it('reads the sign of a decimal string', () => {
     expect(isNegativeAmount('-12.50')).toBe(true);
     expect(isNegativeAmount('0.00')).toBe(false);
+  });
+
+  it('reads a zero amount from its digits', () => {
+    expect(['0', '0.00', '-0.00', ' 0.0 '].every(isZeroAmount)).toBe(true);
+    expect(['0.01', '-10.00', '100'].some(isZeroAmount)).toBe(false);
   });
 
   it('turns a label record into select options in order', () => {

@@ -148,6 +148,10 @@
         <atlas-glance-summary class="glance" [items]="vm.glance" />
       </div>
 
+      @if (vm.money || vm.time) {
+        <atlas-money-time [money]="vm.money" [time]="vm.time" />
+      }
+
       <section class="section" aria-labelledby="atlas-dimensions-title">
         <h2 class="section-title" id="atlas-dimensions-title">Life dimensions</h2>
         <ul class="dimensions" role="list">

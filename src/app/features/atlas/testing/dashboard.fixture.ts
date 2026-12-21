@@ -1,4 +1,6 @@
+import type { DashboardTimeCapacity } from '../../../core/models/capacity';
 import type { Dashboard, DashboardGoal } from '../../../core/models/dashboard';
+import type { MoneySnapshot } from '../../../core/models/finance';
 
 /** Small dashboard for feature specs. Feature code must not import the in-memory fakes (eslint), so specs build their own. */
 export function testGoal(overrides: Partial<DashboardGoal> = {}): DashboardGoal {
@@ -83,4 +85,47 @@ export function emptyDashboard(): Dashboard {
     lifeBalance: [],
     summary: { activeGoals: 0, achievedWaypoints: 0 },
   });
+}
+
+const eur = (amount: string) => ({ amount, currency: 'EUR' });
+
+/** Dashboard `moneySnapshot` for November 2026: one currency, a committed and a planned Destination cost. */
+export function testMoneySnapshot(): MoneySnapshot {
+  return {
+    month: '2026-11',
+    baselineVersion: 3,
+    currencies: [
+      {
+        currency: 'EUR',
+        income: eur('3200.00'),
+        expenses: eur('2100.00'),
+        savings: eur('400.00'),
+        goalIncome: eur('0.00'),
+        goalCosts: eur('1500.00'),
+        net: eur('-400.00'),
+        netAfterSavings: eur('-800.00'),
+        planned: { goalIncome: eur('0.00'), goalCosts: eur('250.00'), savings: eur('0.00') },
+      },
+    ],
+  };
+}
+
+/** Dashboard `timeCapacity` for the week of 16 November 2026, over capacity. */
+export function testTimeCapacity(): DashboardTimeCapacity {
+  return {
+    weekStart: '2026-11-16',
+    weekEnd: '2026-11-22',
+    availableMinutes: 600,
+    committedMinutes: 240,
+    plannedMinutes: 450,
+    freeMinutes: -90,
+    unplannedEstimateMinutes: 120,
+    conflicts: [
+      {
+        type: 'OVER_CAPACITY',
+        minutes: 90,
+        message: 'Commitments and time plans exceed the available time by 90 minutes.',
+      },
+    ],
+  };
 }
