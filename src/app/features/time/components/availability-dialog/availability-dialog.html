@@ -1,0 +1,51 @@
+<h2 mat-dialog-title>{{ data.initial ? 'Edit availability' : 'Add availability' }}</h2>
+<form class="form" novalidate (submit)="save($event)">
+  <mat-dialog-content class="content">
+    <p class="atlas-text-secondary">
+      The time you have for Destinations and commitments, from this day until the next entry.
+    </p>
+    <mat-form-field appearance="outline">
+      <mat-label>From</mat-label>
+      <input matInput type="date" [formField]="availability.effectiveFrom" />
+      @if (error(availability.effectiveFrom); as message) {
+        <mat-error>{{ message }}</mat-error>
+      }
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Set as</mat-label>
+      <mat-select [formField]="availability.mode">
+        <mat-option value="WEEKLY_TOTAL">One total for the week</mat-option>
+        <mat-option value="PER_WEEKDAY">Minutes per weekday</mat-option>
+      </mat-select>
+    </mat-form-field>
+    @if (model().mode === 'WEEKLY_TOTAL') {
+      <mat-form-field appearance="outline">
+        <mat-label>Minutes a week</mat-label>
+        <input matInput inputmode="numeric" [formField]="availability.total" />
+        <mat-hint>{{ hint(model().total) }}</mat-hint>
+        @if (error(availability.total); as message) {
+          <mat-error>{{ message }}</mat-error>
+        }
+      </mat-form-field>
+    } @else {
+      <fieldset class="days">
+        <legend class="atlas-caption">Minutes per weekday</legend>
+        @for (day of weekdays; track day) {
+          <mat-form-field appearance="outline">
+            <mat-label>{{ labels[day] }}</mat-label>
+            <input matInput inputmode="numeric" [formField]="availability.days[day]" />
+            <mat-hint>{{ hint(model().days[day]) }}</mat-hint>
+            @if (error(availability.days[day]); as message) {
+              <mat-error>{{ message }}</mat-error>
+            }
+          </mat-form-field>
+        }
+      </fieldset>
+    }
+    <p class="form-error" role="alert">{{ formError() }}</p>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Cancel</button>
+    <button mat-flat-button type="submit" [disabled]="saving()">Save</button>
+  </mat-dialog-actions>
+</form>

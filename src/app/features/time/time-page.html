@@ -1,0 +1,183 @@
+<atlas-page-header
+  [title]="title"
+  description="Your week in hours: the time you have, what is fixed, and what you plan for Destinations."
+/>
+
+<section class="week" aria-label="Week summary">
+  @switch (store.summary.state()) {
+    @case ('loading') {
+      <atlas-feedback-state
+        kind="loading"
+        title="Loading your week"
+        description="Getting the week summary."
+      />
+    }
+    @case ('error') {
+      <atlas-feedback-state
+        kind="error"
+        title="The week summary could not load"
+        description="A connection issue does not change your saved time. Try again."
+      >
+        <button mat-flat-button type="button" (click)="store.summary.retry()">Retry</button>
+      </atlas-feedback-state>
+    }
+    @case ('ready') {
+      @if (week(); as week) {
+        <atlas-week-summary
+          [summary]="week"
+          [current]="store.weekOf() === null"
+          (previous)="store.showWeek(-1)"
+          (next)="store.showWeek(1)"
+          (thisWeek)="store.showWeek(0)"
+        />
+      }
+    }
+  }
+</section>
+
+@if (alert(); as message) {
+  <atlas-plan-alert [message]="message" (dismissed)="alert.set(null)" />
+}
+
+@switch (store.setup.state()) {
+  @case ('loading') {
+    <atlas-feedback-state
+      kind="loading"
+      title="Loading your time settings"
+      description="Getting availability, commitments and Destinations."
+    />
+  }
+  @case ('error') {
+    <atlas-feedback-state
+      kind="error"
+      title="Time settings could not load"
+      description="A connection issue does not change your saved time. Try again."
+    >
+      <button mat-flat-button type="button" (click)="store.setup.retry()">Retry</button>
+    </atlas-feedback-state>
+  }
+  @case ('ready') {
+    <div class="sections">
+      <section class="card" aria-labelledby="atlas-availability-title">
+        <div class="section-header">
+          <h2 class="section-title" id="atlas-availability-title">Availability</h2>
+          <button mat-stroked-button type="button" (click)="editAvailability(null)">
+            <atlas-icon name="add" />
+            Add availability
+          </button>
+        </div>
+        <p class="atlas-caption atlas-text-secondary">
+          Each entry applies from its first day until the next entry starts.
+        </p>
+        @if (availability().length) {
+          <ng-container
+            [ngTemplateOutlet]="list"
+            [ngTemplateOutletContext]="{ $implicit: availability(), noun: 'availability' }"
+          />
+        } @else {
+          <p class="atlas-text-secondary">No availability yet. Add the time you have in a week.</p>
+        }
+      </section>
+
+      <section class="card" aria-labelledby="atlas-commitments-title">
+        <div class="section-header">
+          <h2 class="section-title" id="atlas-commitments-title">Commitments</h2>
+          <button mat-stroked-button type="button" (click)="editCommitment(null)">
+            <atlas-icon name="add" />
+            Add commitment
+          </button>
+        </div>
+        <p class="atlas-caption atlas-text-secondary">
+          Fixed time that is not for Destinations, such as work, care or commuting.
+        </p>
+        @if (commitments().length) {
+          <ng-container
+            [ngTemplateOutlet]="list"
+            [ngTemplateOutletContext]="{ $implicit: commitments(), noun: 'commitment' }"
+          />
+        } @else {
+          <p class="atlas-text-secondary">No commitments yet.</p>
+        }
+      </section>
+
+      <section class="card" aria-labelledby="atlas-plans-title">
+        <div class="section-header">
+          <h2 class="section-title" id="atlas-plans-title">Time plans</h2>
+          <button mat-stroked-button type="button" [disabled]="!plan()" (click)="editPlan(null)">
+            <atlas-icon name="add" />
+            Plan time
+          </button>
+        </div>
+        <p class="atlas-caption atlas-text-secondary">
+          Weekly time for a Destination, or for one of its Waypoints or Steps.
+        </p>
+        @if (destinations().length) {
+          <atlas-destination-picker
+            [options]="destinations()"
+            [value]="store.goalId()"
+            (valueChange)="store.goalId.set($event)"
+          />
+          <h3 class="plan-title">{{ goalTitle() }}</h3>
+          @if (plan(); as lines) {
+            @if (lines.length) {
+              <ng-container
+                [ngTemplateOutlet]="list"
+                [ngTemplateOutletContext]="{ $implicit: lines, noun: 'time plan' }"
+              />
+            } @else {
+              <p class="atlas-text-secondary">No time planned for {{ goalTitle() }} yet.</p>
+            }
+          } @else if (store.planState() === 'error') {
+            <atlas-feedback-state
+              kind="error"
+              title="The time plan could not load"
+              description="Try again."
+            >
+              <button mat-flat-button type="button" (click)="store.retryPlan()">Retry</button>
+            </atlas-feedback-state>
+          } @else {
+            <p class="atlas-text-secondary" role="status">Loading the time plan…</p>
+          }
+        } @else {
+          <p class="atlas-text-secondary">
+            No Destinations yet. Plan time once you have a Destination.
+          </p>
+        }
+      </section>
+    </div>
+  }
+}
+
+<ng-template #list let-lines let-noun="noun">
+  <ul class="lines">
+    @for (line of lines; track line.key) {
+      <li class="line">
+        <div class="line-text">
+          <span class="line-title">{{ line.title }}</span>
+          <span class="atlas-caption atlas-text-secondary"> {{ line.detail }}</span>
+          @if (line.notes) {
+            <span class="atlas-caption atlas-text-secondary"> {{ line.notes }}</span>
+          }
+        </div>
+        <div class="line-actions">
+          <button
+            mat-button
+            type="button"
+            [attr.aria-label]="'Edit ' + noun + ' ' + line.title"
+            (click)="line.edit()"
+          >
+            Edit
+          </button>
+          <button
+            mat-button
+            type="button"
+            [attr.aria-label]="'Delete ' + noun + ' ' + line.title"
+            (click)="line.remove()"
+          >
+            Delete
+          </button>
+        </div>
+      </li>
+    }
+  </ul>
+</ng-template>
