@@ -6,6 +6,7 @@ import {
 } from './companion-preferences.store';
 
 describe('CompanionPreferencesStore', () => {
+  beforeEach(() => localStorage.clear());
   afterEach(() => localStorage.clear());
 
   it('defaults to on and keeps Mute and Disable in localStorage', () => {

@@ -16,6 +16,7 @@ describe('WelcomePage', () => {
     localStorage.clear();
     store.complete.mockReset().mockResolvedValue(null);
   });
+  afterEach(() => localStorage.clear());
 
   function render() {
     TestBed.configureTestingModule({
