@@ -2,8 +2,6 @@ import { Component, inject, signal, type OnInit } from '@angular/core';
 import {
   FormField,
   form,
-  pattern,
-  required,
   submit,
   type FieldTree,
   type ValidationError,
@@ -16,6 +14,7 @@ import { MatOption, MatSelect } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import type { WriteFailure } from '../../core/data-access/data-error';
 import type { IkigaiAreaKey } from '../../core/models/life-dimension';
+import { amountRules, currencyRules } from '../../shared/forms/money';
 import { LIFE_DIMENSIONS } from '../../shared/design-system/life-dimensions';
 import { AtlasLogo } from '../../shared/brand/atlas-logo';
 import { AtlasIcon } from '../../shared/icons/atlas-icon';
@@ -29,10 +28,6 @@ import {
   type MoneyStartModel,
 } from './data-access/money-start';
 import { OnboardingFlow } from './data-access/onboarding-flow';
-
-/** A positive decimal as typed; the backend checks the currency's decimals and limits. */
-const AMOUNT = /^\d+(\.\d+)?$/;
-const AMOUNT_MESSAGE = 'Enter an amount such as 2500 or 2500.50.';
 
 /**
  * Optional setup (F3-4, Figma page 14 `230:63378`): focus Life Dimensions, a deferred intention, the companion
@@ -68,12 +63,9 @@ export class SetupPage implements OnInit {
   protected readonly moneyOpen = signal(false);
   protected readonly money = signal<MoneyStartModel>({ ...EMPTY_MONEY_START });
   protected readonly moneyForm = form(this.money, (path) => {
-    required(path.currency, { message: 'Enter a currency code, for example EUR.' });
-    pattern(path.currency, /^[A-Za-z]{3}$/, {
-      message: 'Use a three-letter currency code, for example EUR.',
-    });
+    currencyRules(path.currency);
     for (const amount of [path.income, path.expenses, path.savings]) {
-      pattern(amount, AMOUNT, { message: AMOUNT_MESSAGE });
+      amountRules(amount);
     }
   });
 

@@ -1,0 +1,170 @@
+<atlas-page-header
+  [title]="title"
+  description="What comes in, goes out and is put aside, and what your Destinations will change."
+/>
+<atlas-money-nav />
+
+@switch (store.state()) {
+  @case ('loading') {
+    <atlas-feedback-state
+      kind="loading"
+      title="Loading your money"
+      description="Gathering your baseline and Destination impacts."
+    />
+  }
+  @case ('error') {
+    <atlas-feedback-state
+      kind="error"
+      title="Money could not load"
+      description="A connection issue does not change your saved plan. Try again."
+    >
+      <button mat-flat-button type="button" (click)="store.retry()">Retry</button>
+    </atlas-feedback-state>
+  }
+  @case ('ready') {
+    @if (vm(); as vm) {
+      <section class="card" aria-labelledby="atlas-money-baseline">
+        <div class="section-head">
+          <h2 id="atlas-money-baseline" class="section-title">Baseline</h2>
+          <p class="secondary">Your money as it is today. Each amount stays in its own currency.</p>
+        </div>
+        @for (section of vm.sections; track section.kind) {
+          <div class="group">
+            <div class="group-head">
+              <h3 class="group-title">{{ section.title }}</h3>
+              <button mat-stroked-button type="button" (click)="addItem(section.kind)">
+                {{ section.addLabel }}
+              </button>
+            </div>
+            @if (section.items.length) {
+              <ul class="items">
+                @for (item of section.items; track item.id) {
+                  <li class="item">
+                    <div class="item-text">
+                      <p class="item-title">{{ item.title }}</p>
+                      <p class="secondary">{{ item.detail }}</p>
+                      @if (item.origin; as origin) {
+                        <p class="caption">{{ origin }}</p>
+                      }
+                    </div>
+                    <p class="amount">{{ item.amount }}</p>
+                    <div class="item-actions">
+                      <button
+                        atlas-icon-button
+                        type="button"
+                        icon="edit"
+                        size="compact"
+                        appearance="ghost"
+                        [aria-label]="'Edit ' + item.title"
+                        (click)="editItem(item)"
+                      ></button>
+                      <button
+                        atlas-icon-button
+                        type="button"
+                        icon="delete"
+                        size="compact"
+                        appearance="ghost"
+                        [aria-label]="'Remove ' + item.title"
+                        [disabled]="busy() === item.id"
+                        (click)="removeItem(item)"
+                      ></button>
+                    </div>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="secondary">{{ section.emptyText }}</p>
+            }
+          </div>
+        }
+      </section>
+
+      <section class="card" aria-labelledby="atlas-money-impacts">
+        <div class="group-head">
+          <div class="section-head">
+            <h2 id="atlas-money-impacts" class="section-title">Destination impacts</h2>
+            <p class="secondary">
+              What reaching a Destination will cost or bring. Mark one as real when it happens.
+            </p>
+          </div>
+          @if (vm.goals.length) {
+            <button mat-flat-button type="button" (click)="addImpact()">Add impact</button>
+          }
+        </div>
+        @if (!vm.goals.length && !vm.impactGroups.length) {
+          <p class="secondary">
+            Add a Destination first; its costs and income are planned here.
+            <a [routerLink]="destinationsLink">Open Destinations</a>
+          </p>
+        } @else if (!vm.impactGroups.length) {
+          <p class="secondary">No impacts yet.</p>
+        }
+        @for (group of vm.impactGroups; track group.goalId) {
+          <div class="group">
+            <div class="group-head">
+              <h3 class="group-title">
+                @if (group.goalLink; as link) {
+                  <a [routerLink]="link">{{ group.goalTitle }}</a>
+                } @else {
+                  {{ group.goalTitle }}
+                }
+              </h3>
+              @if (group.goalLink) {
+                <button mat-stroked-button type="button" (click)="addImpact(group.goalId)">
+                  Add impact
+                </button>
+              }
+            </div>
+            <ul class="items">
+              @for (impact of group.items; track impact.id) {
+                <li class="item">
+                  <div class="item-text">
+                    <p class="item-title">{{ impact.title }}</p>
+                    <p class="secondary">{{ impact.summary }} · {{ impact.period }}</p>
+                    @if (impact.notes; as notes) {
+                      <p class="caption">{{ notes }}</p>
+                    }
+                  </div>
+                  <p class="amount">{{ impact.amount }}</p>
+                  <div class="item-actions">
+                    @if (!impact.realized) {
+                      <button
+                        atlas-icon-button
+                        type="button"
+                        icon="check"
+                        size="compact"
+                        appearance="ghost"
+                        [aria-label]="'Mark ' + impact.title + ' as real'"
+                        [disabled]="busy() === impact.id"
+                        (click)="realizeImpact(impact)"
+                      ></button>
+                      <button
+                        atlas-icon-button
+                        type="button"
+                        icon="edit"
+                        size="compact"
+                        appearance="ghost"
+                        [aria-label]="'Edit ' + impact.title"
+                        (click)="editImpact(impact)"
+                      ></button>
+                    }
+                    <button
+                      atlas-icon-button
+                      type="button"
+                      icon="delete"
+                      size="compact"
+                      appearance="ghost"
+                      [aria-label]="'Delete ' + impact.title"
+                      [disabled]="busy() === impact.id"
+                      (click)="deleteImpact(impact)"
+                    ></button>
+                  </div>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+      </section>
+    }
+  }
+}

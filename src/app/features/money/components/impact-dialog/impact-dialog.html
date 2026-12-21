@@ -1,0 +1,130 @@
+<h2 mat-dialog-title>{{ heading() }}</h2>
+<form class="form" novalidate (submit)="save($event)">
+  <mat-dialog-content class="content">
+    @if (!data.impact) {
+      <mat-form-field appearance="outline">
+        <mat-label>Destination</mat-label>
+        <mat-select [formField]="impact.goalId">
+          @for (goal of data.goals; track goal.id) {
+            <mat-option [value]="goal.id">{{ goal.title }}</mat-option>
+          }
+        </mat-select>
+        @if (error(impact.goalId); as message) {
+          <mat-error>{{ message }}</mat-error>
+        }
+      </mat-form-field>
+    }
+    <mat-form-field appearance="outline">
+      <mat-label>Name</mat-label>
+      <input matInput [formField]="impact.title" />
+      @if (error(impact.title); as message) {
+        <mat-error>{{ message }}</mat-error>
+      }
+    </mat-form-field>
+    <div class="row">
+      <mat-form-field appearance="outline">
+        <mat-label>Kind</mat-label>
+        <mat-select [formField]="impact.category">
+          @for (option of categoryOptions; track option.value) {
+            <mat-option [value]="option.value">{{ option.label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>How sure</mat-label>
+        <mat-select [formField]="impact.state">
+          @for (option of stateOptions; track option.value) {
+            <mat-option [value]="option.value">{{ option.label }}</mat-option>
+          }
+        </mat-select>
+        <mat-hint>Scenario impacts count only in a scenario projection.</mat-hint>
+      </mat-form-field>
+    </div>
+    <div class="row">
+      <mat-form-field appearance="outline">
+        <mat-label>Amount</mat-label>
+        <input matInput inputmode="decimal" [formField]="impact.amount" />
+        @if (error(impact.amount); as message) {
+          <mat-error>{{ message }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Currency</mat-label>
+        <input matInput [formField]="impact.currency" />
+        @if (error(impact.currency); as message) {
+          <mat-error>{{ message }}</mat-error>
+        }
+      </mat-form-field>
+    </div>
+    <mat-form-field appearance="outline">
+      <mat-label>How often</mat-label>
+      <mat-select [formField]="impact.frequency">
+        @for (option of frequencies(); track option.value) {
+          <mat-option [value]="option.value">{{ option.label }}</mat-option>
+        }
+      </mat-select>
+      @if (error(impact.frequency); as message) {
+        <mat-error>{{ message }}</mat-error>
+      } @else if (scheduleCount && model().frequency === 'CUSTOM') {
+        <mat-hint>
+          Follows a schedule of {{ scheduleCount }} payments; the amount is their total.
+        </mat-hint>
+      }
+    </mat-form-field>
+    <atlas-planned-date-fields [label]="'Starts'" [field]="impact.effectiveFrom" />
+    @if (error(impact.effectiveFrom.precision); as message) {
+      <p class="field-error" role="alert">{{ message }}</p>
+    }
+    <atlas-planned-date-fields [label]="'Ends · optional'" [field]="impact.effectiveTo" />
+    @if (error(impact.effectiveTo.date); as message) {
+      <p class="field-error" role="alert">{{ message }}</p>
+    }
+    <fieldset class="group">
+      <legend class="legend">Likely range · optional</legend>
+      <div class="row">
+        <mat-form-field appearance="outline">
+          <mat-label>Lowest</mat-label>
+          <input matInput inputmode="decimal" [formField]="impact.low" />
+          @if (error(impact.low); as message) {
+            <mat-error>{{ message }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Highest</mat-label>
+          <input matInput inputmode="decimal" [formField]="impact.high" />
+          @if (error(impact.high); as message) {
+            <mat-error>{{ message }}</mat-error>
+          }
+        </mat-form-field>
+      </div>
+    </fieldset>
+    @if (accountOptions().length) {
+      <mat-form-field appearance="outline">
+        <mat-label>Baseline category once real · optional</mat-label>
+        <mat-select [formField]="impact.accountCategory">
+          <mat-option value="">Other</mat-option>
+          @for (option of accountOptions(); track option.value) {
+            <mat-option [value]="option.value">{{ option.label }}</mat-option>
+          }
+        </mat-select>
+        @if (error(impact.accountCategory); as message) {
+          <mat-error>{{ message }}</mat-error>
+        }
+      </mat-form-field>
+    }
+    <mat-form-field appearance="outline">
+      <mat-label>Assumptions and notes · optional</mat-label>
+      <textarea matInput rows="2" [formField]="impact.notes"></textarea>
+      @if (error(impact.notes); as message) {
+        <mat-error>{{ message }}</mat-error>
+      }
+    </mat-form-field>
+    <p class="form-error" role="alert">{{ formError() }}</p>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Cancel</button>
+    <button mat-flat-button type="submit" [disabled]="saving()">
+      {{ data.impact ? 'Save changes' : 'Add impact' }}
+    </button>
+  </mat-dialog-actions>
+</form>

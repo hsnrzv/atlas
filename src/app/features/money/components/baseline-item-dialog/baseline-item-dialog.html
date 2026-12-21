@@ -1,0 +1,109 @@
+<h2 mat-dialog-title>{{ heading() }}</h2>
+<form class="form" novalidate (submit)="save($event)">
+  <mat-dialog-content class="content">
+    <mat-form-field appearance="outline">
+      <mat-label>{{ kind === 'income' ? 'Name' : 'Name · optional' }}</mat-label>
+      <input matInput [formField]="item.name" />
+      @if (error(item.name); as message) {
+        <mat-error>{{ message }}</mat-error>
+      }
+    </mat-form-field>
+    <div class="row">
+      <mat-form-field appearance="outline">
+        <mat-label>{{ kind === 'income' ? 'Kind' : 'Category' }}</mat-label>
+        <mat-select [formField]="item.category">
+          @for (option of categoryOptions; track option.value) {
+            <mat-option [value]="option.value">{{ option.label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      @if (kind === 'income') {
+        <mat-form-field appearance="outline">
+          <mat-label>Before or after tax</mat-label>
+          <mat-select [formField]="item.basis">
+            @for (option of basisOptions; track option.value) {
+              <mat-option [value]="option.value">{{ option.label }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
+      @if (kind === 'saving') {
+        <mat-form-field appearance="outline">
+          <mat-label>Type</mat-label>
+          <mat-select [formField]="item.savingKind">
+            @for (option of savingKindOptions; track option.value) {
+              <mat-option [value]="option.value">{{ option.label }}</mat-option>
+            }
+          </mat-select>
+          <mat-hint>{{
+            balance() ? 'What it is worth on a day.' : 'What you put in, again and again.'
+          }}</mat-hint>
+        </mat-form-field>
+      }
+    </div>
+    <div class="row money">
+      <mat-form-field appearance="outline">
+        <mat-label>Amount</mat-label>
+        <input matInput inputmode="decimal" [formField]="item.amount" />
+        @if (error(item.amount); as message) {
+          <mat-error>{{ message }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Currency</mat-label>
+        <input matInput [formField]="item.currency" />
+        @if (error(item.currency); as message) {
+          <mat-error>{{ message }}</mat-error>
+        }
+      </mat-form-field>
+    </div>
+    @if (balance()) {
+      <mat-form-field appearance="outline">
+        <mat-label>Value on</mat-label>
+        <input matInput type="date" [formField]="item.valuationDate" />
+        @if (error(item.valuationDate); as message) {
+          <mat-error>{{ message }}</mat-error>
+        }
+      </mat-form-field>
+    } @else {
+      <mat-form-field appearance="outline">
+        <mat-label>How often</mat-label>
+        <mat-select [formField]="item.frequency">
+          @for (option of frequencyOptions; track option.value) {
+            <mat-option [value]="option.value">{{ option.label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <div class="row">
+        <mat-form-field appearance="outline">
+          <mat-label>Starts</mat-label>
+          <input matInput type="date" [formField]="item.effectiveFrom" />
+          @if (error(item.effectiveFrom); as message) {
+            <mat-error>{{ message }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Ends · optional</mat-label>
+          <input matInput type="date" [formField]="item.effectiveTo" />
+          @if (error(item.effectiveTo); as message) {
+            <mat-error>{{ message }}</mat-error>
+          }
+        </mat-form-field>
+      </div>
+    }
+    <mat-form-field appearance="outline">
+      <mat-label>Notes · optional</mat-label>
+      <textarea matInput rows="2" [formField]="item.notes"></textarea>
+      @if (error(item.notes); as message) {
+        <mat-error>{{ message }}</mat-error>
+      }
+    </mat-form-field>
+    <p class="form-error" role="alert">{{ formError() }}</p>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Cancel</button>
+    <button mat-flat-button type="submit" [disabled]="saving()">
+      {{ data.item ? 'Save changes' : heading() }}
+    </button>
+  </mat-dialog-actions>
+</form>

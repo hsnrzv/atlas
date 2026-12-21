@@ -86,7 +86,7 @@ function toModel(
 
 /**
  * Create or edit a Destination (F2-6, Figma page 06 "Create destination"): Signal Forms on Material fields
- * (ADR-0009). Financial values and time commitments stay out of the form until the backend owns them (R-12).
+ * (ADR-0009). Money impacts and time plans are planned on the Money and Time pages (Phase 6), not in this form.
  */
 @Component({
   selector: 'atlas-goal-form-dialog',

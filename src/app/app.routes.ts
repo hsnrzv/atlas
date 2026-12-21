@@ -8,6 +8,7 @@ import {
   DIMENSIONS,
   HELP,
   JOURNEY,
+  MONEY,
   MORE,
   MY_ATLAS,
   PROFILE,
@@ -88,6 +89,10 @@ export const routes: Routes = [
         path: DIMENSIONS.path.slice(1),
         loadChildren: () =>
           import('./features/dimensions/dimensions.routes').then((m) => m.DIMENSIONS_ROUTES),
+      },
+      {
+        path: MONEY.path.slice(1),
+        loadChildren: () => import('./features/money/money.routes').then((m) => m.MONEY_ROUTES),
       },
       {
         path: SETTINGS.path.slice(1),
