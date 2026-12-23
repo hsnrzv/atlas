@@ -12,8 +12,8 @@
   screens) and 8 (domain extension screens) on 2026-12-23: these features are personal, and it is still open whether
   they stay or the app stays generic so that users define their own extensions. Next: phase 9.
   **Public accounts (owner, 2026-12-23):** Atlas ships on the web, the App Store and Google Play, so anyone signs up,
-  signs in and signs out without an admin step. Phase 9 gains F9-4…F9-9 (sign-in page, sign-out, auth on, legal pages,
-  account deletion, Entra branding assets) on top of the backend plan `atlas-microservices`
+  signs in and signs out without an admin step. Phase 9 gains F9-4…F9-10 (sign-in page, sign-out, auth on, legal pages,
+  account deletion, Entra branding assets, test-stage e2e in CI) on top of the backend plan `atlas-microservices`
   `docs/implementation/phase-9/bff-session.md`.
 - Purpose: turn the approved Figma V3 design into the production Angular app, in small reviewed PRs.
 - Maps the nine implementation phases of the production brief onto the existing backlog in
@@ -218,15 +218,17 @@ five goal statuses with archive → `ARCHIVED`, nullable progress, reopen → `I
 | F2-12 | GHCR publishing and `atlas-infra` bump PRs                                                         | done 2026-11-27: `frontend-container` gains `publish` (immutable `main-<12-char sha>` tag, refuses overwrites, provenance `mode=max` and SBOM attestations, Trivy scan of the pushed digest, `packages: write` only there) and `bump-infra-dev` (GitHub App token, PR `chore/bump-frontend-dev` setting `newTag` + `digest` in `atlas-infra` `environments/dev`, auto-merge once `manifests-ci` passes), mirroring the backend BE-2.4 jobs; OCI version/revision/created labels in the Dockerfile. Verified 2026-11-27: the first run on `main` published `main-14311115909a` and `atlas-infra` #8 auto-merged |
 | F4-8  | Release workflow: a GitHub release `X.Y.Z` ships the image test runs to prod through a reviewed PR | done 2026-12-16 (`feat/release-workflow`, same design as backend BE-4.8): `release.yml` checks that test runs the release commit's image (`.github/scripts/resolve-release-image.sh`; documentation-only commits since are allowed), tags that digest `X.Y.Z` in GHCR without rebuilding and sends `repository_dispatch` `promote-prod` to `atlas-infra`, whose `promote.yml` opens or extends the prod promotion PR (atlas-infra ADR-0007 §2, INF-4.4). README "Releasing to prod"                                                                                                                            |
 
-| F9-4 | Public `/sign-in` page: Create account, Sign in, legal links, `authError` messages | planned 2026-12-23 (PLAN-FRONTEND Phase 9); needs backend BE-9.04 (`/api/auth/login`, `/api/auth/signup`) |
+| F9-4 | Public `/sign-in` page: Create account, Sign in, `authError` messages | planned 2026-12-23 (PLAN-FRONTEND Phase 9); needs backend BE-9.04 (`/api/auth/login`, `/api/auth/signup`) |
 | F9-5 | Sign out in the account menu, "More" and the profile page | planned 2026-12-23; needs backend BE-9.06 (`POST /api/auth/logout`) |
-| F9-6 | `auth: true` on test and prod; mid-session `401`, `403 CSRF_REJECTED`, new account → onboarding | planned 2026-12-23; after backend Gate 9.1 on test. The test-stage e2e keeps its bearer client |
-| F9-7 | Public legal pages `/privacy`, `/terms`, `/imprint` | planned 2026-12-23; the owner provides the texts; linked from `/sign-in`, the Entra page footer and the store listings |
-| F9-8 | Delete account (profile) and public `/account-deletion` page | planned 2026-12-23; needs backend BE-9.1x; **blocks the first store submission** (App Store 5.1.1(v), Google Play) |
+| F9-6 | `auth: true` on test and prod; mid-session `401`, `403 CSRF_REJECTED`, new account → onboarding | planned 2026-12-23; after backend Gate 9.1 on test |
+| F9-7 | Public legal pages `/privacy`, `/terms`, `/imprint` | deferred by the owner 2026-12-23 to production readiness; the owner provides the texts; linked from `/sign-in`, the Entra page footer and the store listings |
+| F9-8 | Delete account (profile) and public `/account-deletion` page | planned 2026-12-23; needs backend BE-9.1x; **last step before the first store submission** (owner 2026-12-23; App Store 5.1.1(v), Google Play) |
 | F9-9 | Entra branding assets in `design/exports/entra/` | planned 2026-12-23; hand-off to atlas-infra INF-9.1 (runbook §2.1 step 3) |
+| F9-10 | Test-stage e2e in GitHub Actions as the e2e user: real sign-in, `/sign-in`, sign-out, existing specs | planned 2026-12-23; needs the BFF on test, atlas-infra INF-9.11 (test open) and the e2e user (runbook §2.1 step 5); replaces the workstation run with the `atlas-e2e-test` client |
 **Gate 9 status (2026-11-17):** not met. F4-3, F4-5, F4-7 and F2-11 are done; F2-12 is done 2026-11-27 (images
 published to GHCR, dev bump PRs, `test` bump PRs since 2026-11-30). F4-6 is done 2026-11-30; the test-stage run (`npm run e2e:test-stage`, backend R-2 decided 2026-12-03) is green since 2026-12-11 with the `atlas-e2e-test` client. F4-4 is done (2026-12-17, `/connections` on the backend); F3-5 (typed client) is done 2026-12-12. The `auth` flag stays off until
-the backend's BFF login exists (FQ-22). Public accounts (F9-4…F9-9, 2026-12-23) are planned, not started.
+the backend's BFF login exists (FQ-22). Public accounts (F9-4…F9-10, 2026-12-23) are planned, not started. First working version: F9-4, F9-5, F9-6, F9-9 and
+F9-10. F9-7 (legal) and F9-8 (deletion) come before the store submission.
 
 **Gate 9:** repo phase-4 gate (no demo-only data against the real backend; e2e green on the test stage). Public
 accounts add: on test, a new user creates an account from `/sign-in` without an admin step, lands in onboarding,

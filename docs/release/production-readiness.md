@@ -99,7 +99,7 @@
 - [ ] `npm run lockfile:check` passes: the lockfile resolves from `registry.npmjs.org` only.
 - [ ] The repository licence is decided (D9).
 - [ ] The privacy policy, terms of use and imprint are reachable from the app (Help or Profile), from `/sign-in`
-      without an account, from the footer of Entra's sign-up page, and from the store listings (F9-7). The privacy
+      without an account, from the footer of Entra's sign-up page, and from the store listings (F9-7, deferred by the owner on 2026-12-23 until this checklist). The privacy
       policy names Microsoft Entra External ID as the processor of the email address, password and display name.
 - [ ] The SBOM is generated and attached to the release.
 
@@ -250,7 +250,8 @@ Google documentation at release time.
 - **CSP for native**: nginx headers do not apply inside the app. Add a `<meta http-equiv="Content-Security-Policy">`
   to the native build's `index.html` with `script-src 'self'` and `connect-src` limited to the API and identity
   provider origins. `frame-ancestors` is not supported in a meta CSP, which is acceptable inside a native shell.
-- **Account deletion** (**blocks the first submission**, since users create accounts in the app): the backend deletes
+- **Account deletion** (**blocks the first submission**, since users create accounts in the app; the owner scheduled it as
+  the last step before it, 2026-12-23): the backend deletes
   the account, its data, its sessions and the Entra user (backend BE-9.10…9.19). Apple requires deletion inside the
   app (Guideline 5.1.1(v)): "Delete account" on the profile page (F9-8). Google Play also requires a web link for
   deletion requests: the public `/account-deletion` page.

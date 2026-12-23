@@ -441,13 +441,12 @@ WCAG 2.2 AA is a release gate:
   `atlasAuthInterceptor` turns any API `401` into one full-page redirect to the sign-in URL (`AUTH_SIGN_IN_URL`). A
   `403` keeps the error message. With it off, a `401` only shows "You are not signed in". Capacitor's bearer-token
   login (ADR-0005 §4) is a later item.
-- Public accounts (planned, F9-4…F9-8; owner 2026-12-23): anyone creates an account. Sign-up, sign-in and password
+- Public accounts (planned, F9-4…F9-10; owner 2026-12-23): anyone creates an account. Sign-up, sign-in and password
   reset are Entra External ID's hosted pages with Atlas branding, reached through the backend
-  (`/api/auth/signup`, `/api/auth/login`), so the app never sees a password. The public routes `/sign-in`, `/privacy`,
-  `/terms`, `/imprint` and `/account-deletion` render without the shell and call no API except `/me`. An anonymous
+  (`/api/auth/signup`, `/api/auth/login`), so the app never sees a password. The public route `/sign-in` (later also `/privacy`, `/terms`, `/imprint` and `/account-deletion`) renders without the shell and calls no API except `/me`. An anonymous
   visitor lands on `/sign-in`; only a `401` during a session redirects to the backend sign-in directly. Sign-out posts
-  `/api/auth/logout` and follows the returned `logoutUrl`. "Delete account" on the profile page deletes the data and
-  the Entra account (backend BE-9.10…9.19).
+  `/api/auth/logout` and follows the returned `logoutUrl`. "Delete account" on the profile page deletes the data and the Entra account (backend BE-9.10…9.19), the last step
+  before the store submission. The test-stage e2e suite signs in through the real flow as an e2e user (F9-10).
 - No `innerHTML` with user content and no `bypassSecurityTrust*` without an ADR. Notes render as plain text (D13).
 - Dependencies: permissive licences only, lockfile from `registry.npmjs.org`, THIRD-PARTY-NOTICES updated in the same
   PR (Manrope: OFL 1.1).

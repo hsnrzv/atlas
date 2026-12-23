@@ -359,10 +359,11 @@ content are built against Figma V3.
   (owner, 2026-12-23; backend contract in `atlas-microservices` `docs/implementation/phase-9/bff-session.md`):
   - **F9-4** Public `/sign-in` page (no shell, no API call besides `/me`): logo, one line on what Atlas is,
     **Create account** → `/api/auth/signup?returnTo=` and **Sign in** → `/api/auth/login?returnTo=` (full-page
-    navigations; `returnTo` is a same-origin path only). Links to privacy, terms and imprint. `?authError=access_denied`
+    navigations; `returnTo` is a same-origin path only). The privacy, terms and imprint links come with F9-7. `?authError=access_denied`
     ("Sign-in was cancelled") and `?authError=sign_in_failed` ("Sign-in failed, try again") show a message. With `auth`
     on, an anonymous visitor (bootstrap `/me` → `401`) lands here with the requested path kept, instead of being
-    redirected to Entra automatically.
+    redirected to Entra automatically. The local e2e, axe and visual suites open `/sign-in` directly: the page needs
+    no session, and the local development identity would sign every visitor in.
   - **F9-5** Sign-out: **Sign out** in the topbar account menu, in "More" on mobile, and on the profile page. It sends
     `POST /api/auth/logout` with the XSRF header, clears the in-memory stores and then calls
     `location.assign(logoutUrl ?? '/sign-in')`. Entra ends its own session and returns to `/`, which shows `/sign-in`.
@@ -370,13 +371,12 @@ content are built against Figma V3.
   - **F9-6** `auth: true` on test and prod. A mid-session `401` still does one full-page redirect to
     `/api/auth/login?returnTo=<current path>`. `403 CSRF_REJECTED` reloads the session once and then shows an error. A
     new account goes to onboarding (`startGuard`), and the profile shows the display name from `/me`. Unit tests cover the
-    `/sign-in` page, the interceptor and sign-out with a fake session. Sign-up, sign-out and sign-in again are a manual
-    check on test (backend Gate 9.1), because sign-up needs the emailed one-time code. The test-stage e2e suite keeps
-    the `atlas-e2e-test` client: Playwright sends its bearer token on every request, `/me` included, and the backend
-    API accepts bearer tokens next to the session (backend BFF plan §2.1), so the SPA starts signed in.
+    `/sign-in` page, the interceptor and sign-out with a fake session.
   - **F9-7** Public legal pages `/privacy`, `/terms` and `/imprint` (static, no sign-in, owner provides the text).
     They are linked from `/sign-in`, the Entra page footer (atlas-infra runbook §2.1) and the store listings.
-  - **F9-8** Account deletion (App Store 5.1.1(v) and Google Play; **blocks the first store submission**): the
+    **Deferred by the owner (2026-12-23)** to production readiness; the first working version has no legal links.
+  - **F9-8** Account deletion (App Store 5.1.1(v) and Google Play): the **last step before the first store
+    submission** (owner, 2026-12-23), not part of the first working version. The
     profile page gets **Delete account** with a confirmation dialog that says what is deleted. It calls the backend
     deletion endpoint (BE-9.1x), which also deletes the Entra user, and then signs out. A public `/account-deletion`
     page explains deletion with and without the app, for the Google Play web link. Data export before deletion
@@ -384,6 +384,23 @@ content are built against Figma V3.
   - **F9-9** Entra branding assets: banner logo, square logos (light and dark), favicon and the background colour from
     the tokens, exported to `design/exports/entra/` for the hosted sign-up and sign-in pages (hand-off to atlas-infra
     INF-9.1).
+  - **F9-10** Test-stage e2e in GitHub Actions as the e2e user (owner, 2026-12-23). This needs the BFF on test, test
+    open to the Internet (atlas-infra INF-9.11), and the e2e user (atlas-infra runbook §2.1 step 5).
+    - New workflow `e2e-test-stage.yml`: manual, nightly, and a required check in `release.yml` before a promotion.
+      It has `concurrency` 1, because all runs share one owner. It reads `ATLAS_E2E_EMAIL` and `ATLAS_E2E_PASSWORD`
+      from the GitHub environment `test`.
+    - A Playwright setup project signs in once through the real flow (`/sign-in` → "Sign in" → Entra's hosted page →
+      back) and saves the session for every spec. It finds fields by their accessible names and never retries, so
+      smart lockout is not triggered.
+    - Specs:
+      - the `/sign-in` page;
+      - sign-out, which signs in on its own because sign-out ends that session;
+      - "Create account" opens the hosted sign-up form, without submitting it;
+      - every existing test-stage spec.
+    - Completing a sign-up needs the emailed one-time code, so it stays a manual check (backend Gate 9.1).
+    - `playwright.test-stage.config.ts` drops `ATLAS_TOKEN`. `npm run e2e:test-stage` still runs locally with the two
+      variables, from any address.
+    - No run needs the `atlas-e2e-test` client ID and secret any more.
 - **Phase 10:** `@capacitor/ios` and `@capacitor/android` projects, plugins (secure storage, browser), splash/icon
   from `design/exports/capacitor`, `mobile-validation.yml`, store metadata. Also the real-device and screen-reader
   checks moved from roadmap gate 7 (2026-12-23), on a TestFlight and a Play internal-track build
