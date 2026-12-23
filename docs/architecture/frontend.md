@@ -472,8 +472,8 @@ WCAG 2.2 AA is a release gate:
 | Component | Vitest + Angular Testing Library (from F2-1a, D12)         | every shared component in each Figma state; inputs/outputs; ARIA                                                                                                |
 | Store     | Vitest with a fake port, or `describe.each(TEST_ADAPTERS)` | loading/empty/error transitions, writes use server responses; the same specs run against the in-memory fakes and the HTTP adapters with `FakeAtlasApi` (gate 8) |
 | E2E       | Playwright (Chromium, Pixel 7 Chromium, Firefox, WebKit)   | Figma flows A–H against the local-stage backend, 390/768/1440, dark and light, keyboard only, axe, WCAG checks                                                  |
-| Visual    | Playwright screenshots in a Linux container                | `/_design` and 11 key pages at 390 and 1440 px in both themes, against baselines                                                                                |
-| Perf      | Playwright with CDP throttling                             | LCP, TBT and CLS budgets of 10 key pages on a mid-range phone profile                                                                                           |
+| Visual    | Playwright screenshots in a Linux container                | `/_design` and 13 key pages at 390 and 1440 px in both themes, against baselines                                                                                |
+| Perf      | Playwright with CDP throttling                             | LCP, TBT and CLS budgets of 12 key pages on a mid-range phone profile                                                                                           |
 | Contract  | `tsc` on generated types, `api:check`, `api:drift` (F3-5)  | the adapters' bodies, queries and responses match the backend's OpenAPI snapshot; the snapshot copy matches backend `main` (§6.6)                               |
 
 The browser suites (e2e, visual, performance) need the backend running on the local stage (§6.2); CI starts it with
@@ -498,8 +498,10 @@ Visual regression (`playwright.visual.config.ts`, `e2e/visual/`):
 - The browser always runs in the official Playwright Linux container, so fonts and anti-aliasing match on every
   machine and in CI. Start it with `npm run e2e:visual:start` (podman or docker; `ATLAS_CONTAINER_ENGINE` overrides),
   run `npm run e2e:visual`, and stop it with `npm run e2e:visual:stop`.
-- Pages render with a fixed clock (browser and the dashboard's `today`), reduced motion and the backend's demo plan. After an approved visual change, update the
-  baselines with `npm run e2e:visual -- --update-snapshots` and review the PNG diff in the PR.
+- Pages render with a fixed clock (browser, and the dashboard's `today` with the month and week of the Money and Time
+  figures), reduced motion and the backend's demo plan; My Atlas, Money and Time add a Money baseline and a Time setup.
+  After an approved visual change, update the baselines with `npm run e2e:visual -- --update-snapshots` and review the
+  PNG diff in the PR.
 
 ## 17. Performance budgets
 
@@ -514,7 +516,7 @@ Visual regression (`playwright.visual.config.ts`, `e2e/visual/`):
 - LCP < 2.5 s, TBT < 200 ms (the lab proxy for INP < 200 ms) and CLS < 0.1 on a mid-range phone profile: Chrome
   DevTools' Fast 4G preset (150 ms, 9 Mbit/s down, 1.5 Mbit/s up) with a 4× CPU slowdown. `npm run e2e:performance`
   builds the production configuration, serves it with gzip and an `/api` proxy to the local-stage backend
-  (`scripts/serve-static.mjs`) and measures 10 key pages; CI runs it on every PR. The timings include the real API
+  (`scripts/serve-static.mjs`) and measures 12 key pages; CI runs it on every PR. The timings include the real API
   round trips.
 - The `lighthouse` npm package is not a dependency: its tree includes `sentry`, which uses the source-available
   FSL-1.1 licence. Lighthouse scores are a manual pre-release check in Chrome DevTools (production-readiness §1).
