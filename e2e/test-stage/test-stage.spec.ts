@@ -206,7 +206,8 @@ test('Money shows the baseline and a Destination impact from the backend', async
   page,
   request,
 }) => {
-  const goal = await createGoal(request);
+  // My Atlas shows its overview, and with it the Money and Time tiles, only with an active Destination.
+  const goal = await createGoal(request, 'ACTIVE');
   try {
     const baseline = await json<Baseline>(request.get(`${API}/finance/baseline`));
     const common = { frequency: 'MONTHLY', effectiveFrom: MONEY_SINCE } as const;
@@ -309,7 +310,7 @@ test('Time shows availability, a time plan and its conflict from the backend', a
   page,
   request,
 }) => {
-  // Only active Destinations count towards the week's planned time.
+  // Only active Destinations count towards the week's planned time (and show the My Atlas tiles).
   const goal = await createGoal(request, 'ACTIVE');
   const original = await json<Availability>(request.get(`${API}/capacity/availability`));
   try {
