@@ -28,12 +28,14 @@ backlog for what was delivered and what remains.
 
 ## 2. Assumptions
 
-1. A single owner uses the app at first. The UI is in **English**. Formatting uses `Intl` with the profile
+1. Atlas is a public app on the web, the App Store and Google Play (owner, 2026-12-23): anyone creates an account
+   themselves, then signs in and signs out. There is no admin step. The UI is in **English**. Formatting uses `Intl` with the profile
    locale and currency once the profile exists (open decision D7).
 2. The backend is reached **same-origin** under `/api/v1` in every web environment (ADR-0002), so no CORS and no API
    URL per environment.
 3. Authentication will be a BFF session cookie for the web and PKCE in the system browser for native apps
-   (`atlas-microservices` ADR-0005, proposed). The frontend never handles passwords or stores tokens in Web Storage.
+   (`atlas-microservices` ADR-0005). Sign-up, sign-in and password reset are Entra External ID's hosted pages with
+   Atlas branding (backend BFF-11), so the frontend never handles passwords and never stores tokens in Web Storage.
 4. Domain calculations (progress, unlocks, impacts) are done by the backend. Until Phase 4, the mock adapter returns
    precomputed values, so components never calculate them.
 5. Supported browsers follow Angular 22's support policy. The Capacitor 8 minimum iOS/Android WebView versions are
@@ -84,6 +86,7 @@ unit test and a bundle grep in CI assert.
 | Backend draft API contract (`atlas-microservices/docs/architecture/API-CONTRACT.md`) | model shapes in F2-2                | draft (Phase 0)                               |
 | Published OpenAPI document and generated or adapted client                           | F4-1                                | Phase 3 (backend)                             |
 | Authentication decision and BFF endpoints (`/api/v1/me`, login/logout, CSRF cookie)  | F4-5, Phase 9                       | `atlas-microservices` ADR-0005 proposed       |
+| Public sign-up (`/api/auth/signup`), account deletion endpoint                       | F9-4, F9-8                          | planned in backend Phase 9 (BE-9.04, BE-9.1x) |
 | Edge/Ingress same-origin routing, local full stack                                   | e2e against the real backend (F4-6) | delivered in `atlas-infra` (local compose)    |
 | GHCR publishing and promotion PRs                                                    | deploying the image                 | `atlas-infra` ADR-0007 accepted; done (F2-12) |
 | Owner decisions D1–D14 below                                                         | as listed                           | open                                          |
@@ -352,7 +355,35 @@ content are built against Figma V3.
   features are personal, and it is still open whether they stay or the app stays generic so that users define their
   own extensions. The backend endpoints exist (`atlas-microservices` Phases 7 and 8); no screen uses them.
 - **Phase 9:** identity hardening with the chosen OIDC provider; **F9-3** third-party license page (serve
-  `3rdpartylicenses.txt` and the OFL texts); PWA service worker decision (D6); production CSP review.
+  `3rdpartylicenses.txt` and the OFL texts); PWA service worker decision (D6); production CSP review. Public accounts
+  (owner, 2026-12-23; backend contract in `atlas-microservices` `docs/implementation/phase-9/bff-session.md`):
+  - **F9-4** Public `/sign-in` page (no shell, no API call besides `/me`): logo, one line on what Atlas is,
+    **Create account** → `/api/auth/signup?returnTo=` and **Sign in** → `/api/auth/login?returnTo=` (full-page
+    navigations; `returnTo` is a same-origin path only). Links to privacy, terms and imprint. `?authError=access_denied`
+    ("Sign-in was cancelled") and `?authError=sign_in_failed` ("Sign-in failed, try again") show a message. With `auth`
+    on, an anonymous visitor (bootstrap `/me` → `401`) lands here with the requested path kept, instead of being
+    redirected to Entra automatically.
+  - **F9-5** Sign-out: **Sign out** in the topbar account menu, in "More" on mobile, and on the profile page. It sends
+    `POST /api/auth/logout` with the XSRF header, clears the in-memory stores and then calls
+    `location.assign(logoutUrl ?? '/sign-in')`. Entra ends its own session and returns to `/`, which shows `/sign-in`.
+    There is no automatic sign-in after sign-out.
+  - **F9-6** `auth: true` on test and prod. A mid-session `401` still does one full-page redirect to
+    `/api/auth/login?returnTo=<current path>`. `403 CSRF_REJECTED` reloads the session once and then shows an error. A
+    new account goes to onboarding (`startGuard`), and the profile shows the display name from `/me`. Unit tests cover the
+    `/sign-in` page, the interceptor and sign-out with a fake session. Sign-up, sign-out and sign-in again are a manual
+    check on test (backend Gate 9.1), because sign-up needs the emailed one-time code. The test-stage e2e suite keeps
+    the `atlas-e2e-test` client: Playwright sends its bearer token on every request, `/me` included, and the backend
+    API accepts bearer tokens next to the session (backend BFF plan §2.1), so the SPA starts signed in.
+  - **F9-7** Public legal pages `/privacy`, `/terms` and `/imprint` (static, no sign-in, owner provides the text).
+    They are linked from `/sign-in`, the Entra page footer (atlas-infra runbook §2.1) and the store listings.
+  - **F9-8** Account deletion (App Store 5.1.1(v) and Google Play; **blocks the first store submission**): the
+    profile page gets **Delete account** with a confirmation dialog that says what is deleted. It calls the backend
+    deletion endpoint (BE-9.1x), which also deletes the Entra user, and then signs out. A public `/account-deletion`
+    page explains deletion with and without the app, for the Google Play web link. Data export before deletion
+    follows the backend export item.
+  - **F9-9** Entra branding assets: banner logo, square logos (light and dark), favicon and the background colour from
+    the tokens, exported to `design/exports/entra/` for the hosted sign-up and sign-in pages (hand-off to atlas-infra
+    INF-9.1).
 - **Phase 10:** `@capacitor/ios` and `@capacitor/android` projects, plugins (secure storage, browser), splash/icon
   from `design/exports/capacitor`, `mobile-validation.yml`, store metadata. Also the real-device and screen-reader
   checks moved from roadmap gate 7 (2026-12-23), on a TestFlight and a Play internal-track build

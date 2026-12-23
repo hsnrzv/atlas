@@ -23,7 +23,7 @@ flowchart TB
     mobile["iOS and Android apps<br/>same SPA in Capacitor 8<br/><i>Planned, Phase 10</i>"]
   end
 
-  idp["Microsoft Entra External ID<br/>OIDC · free up to 50,000 MAU · sign-up disabled<br/><i>Accepted, Phase 9</i><br/>Keycloak optional for local dev"]
+  idp["Microsoft Entra External ID<br/>OIDC · free up to 50,000 MAU · public sign-up<br/><i>Accepted, Phase 9</i><br/>Keycloak optional for local dev"]
 
   subgraph azure["② Microsoft Azure · free account → pay-as-you-go · Germany West Central (proposed)"]
     dns["Azure DNS<br/>public zone (domain <i>Open</i>)<br/>private zone for PostgreSQL"]
@@ -135,23 +135,23 @@ versions and licences).
 
 ## Infrastructure and delivery: `atlas-infra`
 
-| Area                | Technology                                                                                                                                                          | Version         | Status                               |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- | ------------------------------------ |
-| Manifests           | Kubernetes YAML, Kustomize bases (backend, frontend, ingress, namespace baseline) and test/prod overlays (ADR-0010)                                                 | kubectl 1.37    | In place                             |
-| Security baseline   | Pod Security Admission `restricted`, default-deny NetworkPolicies, non-root, read-only rootfs, prod PDBs, image digests                                             | n/a             | In place                             |
-| GitOps              | Argo CD per cluster, one AppProject + Application per stage (test auto-sync; prod manual sync; ADR-0011)                                                            | 3.6.1           | Manifests in place; cluster Proposed |
-| Validation          | kubeconform, yamllint, shellcheck, `scripts/validate.sh`, `manifests-ci.yml`                                                                                        | kubeconform 0.8 | In place                             |
-| Local stack         | Docker Compose: PostgreSQL 18.6-alpine, backend, frontend, nginx 1.30 edge proxy                                                                                    | n/a             | In place                             |
-| Registry            | GHCR `ghcr.io/hsnrzv/atlas-{frontend,backend}`; build once, promote the digest through bump PRs (GitHub App)                                                        | n/a             | Planned (Phase 2)                    |
-| Cloud               | Microsoft Azure: free account, upgraded to pay-as-you-go within 30 days; budgets and alerts. Region Germany West Central                                            | n/a             | Accepted (ADR-0009); region Proposed |
-| Compute             | k3s, one Azure VM per stage (ADR-0011): test Standard_B2ls_v2 (4 GiB), prod Standard_B2as_v2 (8 GiB)                                                                | k3s 1.37.2      | Accepted (ADR-0003)                  |
-| Ingress and gateway | Traefik bundled with k3s: TLS, `/api` → backend, `/` → frontend. No separate API gateway product                                                                    | k3s-bundled     | Proposed                             |
-| TLS and DNS         | cert-manager + Let's Encrypt, DNS-01 challenge via an Azure DNS public zone; Azure Private DNS zone for PostgreSQL                                                  | n/a             | Accepted (ADR-0009); domain Open     |
-| Database            | Azure Database for PostgreSQL Flexible Server, one per stage (ADR-0011): test B1ms (`atlas_test`), prod B2s (`atlas_prod`); private access, point-in-time restore   | PostgreSQL 18   | Accepted (ADR-0004)                  |
-| Secrets             | Azure Key Vault + External Secrets Operator                                                                                                                         | n/a             | Proposed (ADR-0005)                  |
-| Identity provider   | Microsoft Entra External ID (external tenant, sign-up disabled); code stays provider-neutral OIDC; Keycloak optional for local full-stack work                      | n/a             | Accepted; Planned (Phase 9)          |
-| Observability       | JSON logs to stdout, metrics-server, Argo CD health, Azure Monitor metric alerts, budget alerts; Log Analytics only within the 5 GB free quota; Prometheus deferred | n/a             | Proposed                             |
-| Mobile release      | GitHub Actions macOS runner → TestFlight / App Store Connect; Android validation workflow                                                                           | n/a             | Planned (Phase 10)                   |
+| Area                | Technology                                                                                                                                                                                        | Version         | Status                               |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- | ------------------------------------ |
+| Manifests           | Kubernetes YAML, Kustomize bases (backend, frontend, ingress, namespace baseline) and test/prod overlays (ADR-0010)                                                                               | kubectl 1.37    | In place                             |
+| Security baseline   | Pod Security Admission `restricted`, default-deny NetworkPolicies, non-root, read-only rootfs, prod PDBs, image digests                                                                           | n/a             | In place                             |
+| GitOps              | Argo CD per cluster, one AppProject + Application per stage (test auto-sync; prod manual sync; ADR-0011)                                                                                          | 3.6.1           | Manifests in place; cluster Proposed |
+| Validation          | kubeconform, yamllint, shellcheck, `scripts/validate.sh`, `manifests-ci.yml`                                                                                                                      | kubeconform 0.8 | In place                             |
+| Local stack         | Docker Compose: PostgreSQL 18.6-alpine, backend, frontend, nginx 1.30 edge proxy                                                                                                                  | n/a             | In place                             |
+| Registry            | GHCR `ghcr.io/hsnrzv/atlas-{frontend,backend}`; build once, promote the digest through bump PRs (GitHub App)                                                                                      | n/a             | Planned (Phase 2)                    |
+| Cloud               | Microsoft Azure: free account, upgraded to pay-as-you-go within 30 days; budgets and alerts. Region Germany West Central                                                                          | n/a             | Accepted (ADR-0009); region Proposed |
+| Compute             | k3s, one Azure VM per stage (ADR-0011): test Standard_B2ls_v2 (4 GiB), prod Standard_B2as_v2 (8 GiB)                                                                                              | k3s 1.37.2      | Accepted (ADR-0003)                  |
+| Ingress and gateway | Traefik bundled with k3s: TLS, `/api` → backend, `/` → frontend. No separate API gateway product                                                                                                  | k3s-bundled     | Proposed                             |
+| TLS and DNS         | cert-manager + Let's Encrypt, DNS-01 challenge via an Azure DNS public zone; Azure Private DNS zone for PostgreSQL                                                                                | n/a             | Accepted (ADR-0009); domain Open     |
+| Database            | Azure Database for PostgreSQL Flexible Server, one per stage (ADR-0011): test B1ms (`atlas_test`), prod B2s (`atlas_prod`); private access, point-in-time restore                                 | PostgreSQL 18   | Accepted (ADR-0004)                  |
+| Secrets             | Azure Key Vault + External Secrets Operator                                                                                                                                                       | n/a             | Proposed (ADR-0005)                  |
+| Identity provider   | Microsoft Entra External ID (external tenant, self-service sign-up on hosted Atlas-branded pages since 2026-12-23); code stays provider-neutral OIDC; Keycloak optional for local full-stack work | n/a             | Accepted; Planned (Phase 9)          |
+| Observability       | JSON logs to stdout, metrics-server, Argo CD health, Azure Monitor metric alerts, budget alerts; Log Analytics only within the 5 GB free quota; Prometheus deferred                               | n/a             | Proposed                             |
+| Mobile release      | GitHub Actions macOS runner → TestFlight / App Store Connect; Android validation workflow                                                                                                         | n/a             | Planned (Phase 10)                   |
 
 ## Azure services (final MVP list)
 

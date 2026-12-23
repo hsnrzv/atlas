@@ -39,6 +39,10 @@
 
 - [ ] Auth is complete and matches the decided model: same-origin cookies, XSRF header and a 401 → sign-in flow on
       the web; PKCE in the system browser with tokens in the iOS Keychain or Android Keystore on native (§4.1).
+- [ ] Public accounts work end to end on prod: a new user creates an account from `/sign-in` on Entra's branded page
+      (email code, password, display name), lands in onboarding, signs out from the account menu, signs in again and
+      resets the password. No admin step. Rate limits on `/api/auth/**` are active (atlas-infra INF-9.10).
+- [ ] The app never shows a password field: sign-up, sign-in and password reset happen only on the hosted pages.
 - [ ] No tokens or personal data in `localStorage`, `sessionStorage` or IndexedDB. Only the theme preference is
       stored.
 - [ ] The CSP in `nginx/security-headers.conf` is unchanged or tighter: `script-src 'self'`, no third-party
@@ -94,8 +98,9 @@
       permissive licences ([DEPENDENCY-LICENSE-MATRIX.md](../architecture/DEPENDENCY-LICENSE-MATRIX.md) §1).
 - [ ] `npm run lockfile:check` passes: the lockfile resolves from `registry.npmjs.org` only.
 - [ ] The repository licence is decided (D9).
-- [ ] The privacy policy, terms of use and imprint are reachable from the app (Help or Profile) and from the store
-      listings.
+- [ ] The privacy policy, terms of use and imprint are reachable from the app (Help or Profile), from `/sign-in`
+      without an account, from the footer of Entra's sign-up page, and from the store listings (F9-7). The privacy
+      policy names Microsoft Entra External ID as the processor of the email address, password and display name.
 - [ ] The SBOM is generated and attached to the release.
 
 ### 1.9 Release mechanics
@@ -245,8 +250,12 @@ Google documentation at release time.
 - **CSP for native**: nginx headers do not apply inside the app. Add a `<meta http-equiv="Content-Security-Policy">`
   to the native build's `index.html` with `script-src 'self'` and `connect-src` limited to the API and identity
   provider origins. `frame-ancestors` is not supported in a meta CSP, which is acceptable inside a native shell.
-- **Account deletion**: the backend supports deleting the account and its data. Apple requires this inside the app
-  when users can create accounts; Google Play also requires a web link for deletion requests.
+- **Account deletion** (**blocks the first submission**, since users create accounts in the app): the backend deletes
+  the account, its data, its sessions and the Entra user (backend BE-9.10…9.19). Apple requires deletion inside the
+  app (Guideline 5.1.1(v)): "Delete account" on the profile page (F9-8). Google Play also requires a web link for
+  deletion requests: the public `/account-deletion` page.
+- **Native sign-up**: the native apps open the same Entra sign-up and sign-in user flow in the system browser, so a
+  person has one account (one `oid`) on the web and on both phones.
 
 ### 4.2 Native projects and plugins
 
@@ -331,21 +340,22 @@ splash and status bar were also checked on the iOS simulator. Each still needs t
 - [ ] Export compliance: `ITSAppUsesNonExemptEncryption` is `NO` if the app uses only standard HTTPS (_verify_).
 - [ ] No tracking: no tracking SDK is included, so no App Tracking Transparency prompt is needed.
 - [ ] If sign-in offers a third-party social login, Sign in with Apple or an equivalent privacy-focused option is
-      offered as well (Guideline 4.8, _verify_).
+      offered as well (Guideline 4.8, _verify_). At launch Atlas offers only email with password (backend BFF-12),
+      so this applies only when a social provider is added.
 - [ ] The App Store age rating and the Google Play content rating questionnaire are completed.
 - [ ] The privacy policy URL, support URL and account-deletion URL are set in both consoles.
 
 ### 4.8 Store listing assets
 
-| Asset                                                          | Source                                           | Status                          |
-| -------------------------------------------------------------- | ------------------------------------------------ | ------------------------------- |
-| App Store icon 1024 × 1024, no alpha                           | `design/exports/app-icon/ios-app-store-1024.png` | exists                          |
-| Google Play icon 512 × 512                                     | `design/exports/app-icon/google-play-512.png`    | exists                          |
-| Google Play feature graphic 1024 × 500                         | brand masters in `design/svg/`                   | **to create**                   |
-| iPhone screenshots (required sizes, _verify_), iPad if offered | release build, both themes                       | **to create**                   |
-| Android phone screenshots, tablet if offered                   | release build, both themes                       | **to create**                   |
-| Name, subtitle, description, keywords, release notes           | product copy in the UI vocabulary                | **to write**                    |
-| Demo account for App Review                                    | a seeded account on the production backend       | **to create** before submission |
+| Asset                                                          | Source                                                                                                                | Status                          |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| App Store icon 1024 × 1024, no alpha                           | `design/exports/app-icon/ios-app-store-1024.png`                                                                      | exists                          |
+| Google Play icon 512 × 512                                     | `design/exports/app-icon/google-play-512.png`                                                                         | exists                          |
+| Google Play feature graphic 1024 × 500                         | brand masters in `design/svg/`                                                                                        | **to create**                   |
+| iPhone screenshots (required sizes, _verify_), iPad if offered | release build, both themes                                                                                            | **to create**                   |
+| Android phone screenshots, tablet if offered                   | release build, both themes                                                                                            | **to create**                   |
+| Name, subtitle, description, keywords, release notes           | product copy in the UI vocabulary                                                                                     | **to write**                    |
+| Demo account for App Review                                    | an account created through prod sign-up, with neutral data entered in the app; email and password in the review notes | **to create** before submission |
 
 Screenshots show real, neutral content: no development sample plan and no invented financial values.
 
@@ -356,8 +366,8 @@ Screenshots show real, neutral content: no development sample plan and no invent
       minimum period before production access (_verify_ the current rule and plan the time).
 - [ ] Device matrix: a current and an older iPhone, an iPad if supported, a recent Pixel and a low-end Android
       phone. Both themes, the largest text size, VoiceOver and TalkBack.
-- [ ] Sign-in, sign-out, session expiry, deep links, offline start, backgrounding, and an upgrade from the previous
-      build that keeps the user signed in.
+- [ ] Sign-up of a new account, sign-in, sign-out, password reset, account deletion, session expiry, deep links,
+      offline start, backgrounding, and an upgrade from the previous build that keeps the user signed in.
 
 ### 4.10 Release and rollback
 
