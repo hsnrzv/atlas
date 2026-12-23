@@ -50,6 +50,21 @@ describe('TimePage', () => {
     expect(text(root.querySelector('atlas-feedback-state button'))).toBe('Retry');
   });
 
+  it.each([
+    ['the week summary', 'availability' as const],
+    ['the settings', 'summary' as const],
+  ])('holds %s back until the other read arrives, so both appear together', async (_, pending) => {
+    const capacity = capacityStub();
+    capacity[pending] = () => NEVER;
+    const { root, settle } = render(capacity);
+    await settle();
+
+    expect(text(root.querySelector('.week'))).toContain('Loading your week');
+    expect(text(root)).toContain('Loading your time settings');
+    expect(root.querySelector('atlas-week-summary')).toBeNull();
+    expect(root.querySelector('section.card')).toBeNull();
+  });
+
   it('shows the week, availability, commitments and the first Destination’s time plan', async () => {
     const { root, settle } = render();
     await settle();

@@ -375,7 +375,8 @@ own currency; the client never converts, sums or projects (frontend.md §6.4).
       whole minutes; availability and plans are saved as whole lists. Done 2026-12-21.
 - [x] **F6-7** Visual and performance coverage of the new pages: `/money` and `/time` in the visual suite and the
       Core Web Vitals budgets; My Atlas, Money and Time are shot with a Money baseline and a Time setup
-      (`addMoneyAndTime`), at a pinned month and week. Done 2026-12-23.
+      (`addMoneyAndTime`), at a pinned month and week. The CLS budget caught `/time` shifting when the week summary
+      and the settings arrived apart (0.15 on mobile); they now appear together. Done 2026-12-23.
 - [ ] **F6-8** Figma frames for Money and Time (designer). The pages follow the existing components; the frames do
       not block gate 6, and the visual baselines are updated if the frames change the design.
 
