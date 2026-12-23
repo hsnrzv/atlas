@@ -74,11 +74,11 @@ Run the release candidate on at least one current iPhone and one mid-range Andro
 
 ## 4. Status
 
-| Area                                | Status                                                                      |
-| ----------------------------------- | --------------------------------------------------------------------------- |
-| Automated checks (§1)               | Pass in all four browser projects                                           |
-| iOS simulator (iPhone 16, iOS 18.2) | Launch, splash, safe areas and status bar in both themes checked            |
-| Android build                       | Debug build, lint and unit tests pass; not yet run on an emulator or device |
-| Screen readers (§2.1)               | Open: owner                                                                 |
-| Display settings (§2.2)             | Forced colours, reduced motion and reflow automated; device settings open   |
-| Real devices (§3)                   | Open: owner                                                                 |
+| Area                                | Status                                                                                                                                     |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Automated checks (§1)               | Pass in all four browser projects                                                                                                          |
+| iOS simulator (iPhone 16, iOS 18.2) | Launch, splash, safe areas and status bar in both themes checked                                                                           |
+| Android build                       | Debug build, lint and unit tests pass; not yet run on an emulator or device                                                                |
+| Screen readers (§2.1)               | Owner, repo phase 10: on the TestFlight and Play internal-track builds (moved from gate 7 on 2026-12-23)                                   |
+| Display settings (§2.2)             | Forced colours, reduced motion and reflow automated; device settings in repo phase 10                                                      |
+| Real devices (§3)                   | Owner, repo phase 10: after sign-in, App Store Connect and Google Play are set up, on a TestFlight build (moved from gate 7 on 2026-12-23) |

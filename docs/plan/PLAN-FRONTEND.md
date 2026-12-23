@@ -1,7 +1,8 @@
 # PLAN-FRONTEND — `atlas` (Angular 22 + Capacitor 8)
 
-- Status: **Phase 0 plan for owner review.** Phase 1 foundations are on `main` with green CI (2026-11-14); F1-14 and
-  F2-1 are done (2026-11-14, Gate 3 awaiting owner approval). The Figma V3 order is set by the [implementation roadmap](../implementation/roadmap.md).
+- Status: **Phases 1–8 closed (2026-12-23); next is Phase 9.** Phase 1 foundations are on `main` with green CI
+  (2026-11-14); F1-14 and F2-1 are done (2026-11-14, Gate 3 approved 2026-11-15). The owner skipped Phases 7 and 8
+  (export and domain extension screens) on 2026-12-23. The Figma V3 order is set by the [implementation roadmap](../implementation/roadmap.md).
 - Scope owner: `atlas` repository. Cross-repo sequencing: [IMPLEMENTATION-ROADMAP](IMPLEMENTATION-ROADMAP.md).
 - Sources: `project-instruction.md` §3, §9–§10, §13, §16–§19; `design-instructions.md` §0–§16; ADR-0002…0008.
 
@@ -344,13 +345,18 @@ content are built against Figma V3.
   with a text/list alternative; dense-data and narrow-viewport tests.
 - **Phase 6:** finance baseline and planned impacts UI, capacity warning (explanatory). Started 2026-12-21 after
   backend Phase 6 (`atlas-microservices` PR #29); see the checklist below.
-- **Phase 7:** export UI (roadmap PNG/JPEG, calendar PDF); renderer spike (§21.8).
+- **Phase 7:** export UI (roadmap PNG/JPEG, calendar PDF); renderer spike (§21.8). **Skipped by the owner
+  (2026-12-23):** see Phase 8.
 - **Phase 8:** domain extension features (career, property, fitness, freelance, trading learning, hobbies,
-  relationship) as separate lazy features.
+  relationship) as separate lazy features. **Skipped by the owner (2026-12-23)** together with Phase 7: these
+  features are personal, and it is still open whether they stay or the app stays generic so that users define their
+  own extensions. The backend endpoints exist (`atlas-microservices` Phases 7 and 8); no screen uses them.
 - **Phase 9:** identity hardening with the chosen OIDC provider; **F9-3** third-party license page (serve
   `3rdpartylicenses.txt` and the OFL texts); PWA service worker decision (D6); production CSP review.
 - **Phase 10:** `@capacitor/ios` and `@capacitor/android` projects, plugins (secure storage, browser), splash/icon
-  from `design/exports/capacitor`, `mobile-validation.yml`, store metadata.
+  from `design/exports/capacitor`, `mobile-validation.yml`, store metadata. Also the real-device and screen-reader
+  checks moved from roadmap gate 7 (2026-12-23), on a TestFlight and a Play internal-track build
+  ([accessibility-evidence.md](../release/accessibility-evidence.md) §2–3).
 
 ### Phase 6 — Money and Time (backend finance and capacity)
 
