@@ -1,10 +1,11 @@
 import type { CDPSession, Page } from '@playwright/test';
-import { addGoalImpact, expect, test, type SeededPlan } from '../support/atlas';
+import { addGoalImpact, addMoneyAndTime, expect, test, type SeededPlan } from '../support/atlas';
 
 /**
  * P-N2: Core Web Vitals budgets (frontend.md §17) for the key pages on a mid-range phone: Chrome DevTools' Fast 4G
  * preset (150 ms round trip, 9 Mbit/s down, 1.5 Mbit/s up) with a 4× CPU slowdown. Total Blocking Time is the lab
- * proxy for INP. Timings include the round trips to the local backend, which serves the seeded demo plan.
+ * proxy for INP. Timings include the round trips to the local backend, which serves the seeded demo plan with a Money
+ * baseline and a Time setup.
  */
 const BUDGET = { lcp: 2500, cls: 0.1, tbt: 200 } as const;
 
@@ -16,6 +17,8 @@ const PAGES: readonly { name: string; path: string | ((plan: SeededPlan) => stri
   { name: 'Waypoint', path: (plan) => plan.waypoint('Submit application') },
   { name: 'Journey', path: '/journey' },
   { name: 'Connections', path: '/connections' },
+  { name: 'Money', path: '/money' },
+  { name: 'Time', path: '/time' },
   { name: 'Awards', path: '/awards' },
   { name: 'Life Dimensions', path: '/dimensions' },
   { name: 'Settings', path: '/settings' },
@@ -94,6 +97,7 @@ for (const { name, path } of PAGES) {
   }, testInfo) => {
     await page.addInitScript(observeVitals);
     await addGoalImpact(atlasApi, plan);
+    await addMoneyAndTime(atlasApi, plan);
     await throttle(page);
     await page.goto(typeof path === 'string' ? path : path(plan));
     await expect(page.locator('h1').first()).toBeVisible({ timeout: 30_000 });

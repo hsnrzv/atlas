@@ -75,6 +75,20 @@ export class TimePage {
 
   /** A failed delete, kept on screen until dismissed. */
   protected readonly alert = signal<string | null>(null);
+  /**
+   * The first week summary and the settings below it appear together, whichever arrives first, so neither pushes
+   * the other's content around (CLS); errors show at once.
+   */
+  protected readonly weekState = computed(() =>
+    this.store.summary.state() === 'ready' && this.store.setup.state() === 'loading'
+      ? 'loading'
+      : this.store.summary.state(),
+  );
+  protected readonly setupState = computed(() =>
+    this.store.setup.state() === 'ready' && this.store.summary.state() === 'loading'
+      ? 'loading'
+      : this.store.setup.state(),
+  );
   protected readonly week = computed(() => {
     const summary = this.store.summary.value();
     return summary ? toWeekSummaryVm(summary, this.locale) : null;
@@ -119,7 +133,7 @@ export class TimePage {
 
   constructor() {
     this.store.enter();
-    keepHeadingFocus(this.store.summary.state);
+    keepHeadingFocus(this.weekState);
   }
 
   protected editAvailability(entry: AvailabilityEntry | null): void {

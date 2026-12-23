@@ -4,7 +4,7 @@
 />
 
 <section class="week" aria-label="Week summary">
-  @switch (store.summary.state()) {
+  @switch (weekState()) {
     @case ('loading') {
       <atlas-feedback-state
         kind="loading"
@@ -39,7 +39,7 @@
   <atlas-plan-alert [message]="message" (dismissed)="alert.set(null)" />
 }
 
-@switch (store.setup.state()) {
+@switch (setupState()) {
   @case ('loading') {
     <atlas-feedback-state
       kind="loading"

@@ -215,14 +215,123 @@ export async function addGoalImpact(api: APIRequestContext, plan: SeededPlan): P
   );
 }
 
+/** When the Money and Time data of `addMoneyAndTime` starts: a Monday well before any pinned `today`. */
+const MONEY_AND_TIME_SINCE = '2026-01-05';
+
 /**
- * Pins the backend's `today` (the dashboard read model) so screenshots do not change with the calendar; the page
- * clock is pinned separately with `page.clock`.
+ * Gives the owner a Money baseline and a Time setup through the API, so My Atlas shows its Money and Time tiles and
+ * `/money` and `/time` show a filled-in plan: monthly income, expenses and savings in EUR, a weekly availability, a
+ * weekly commitment and a time plan for the seeded Destination. Everything is open-ended and started in the past,
+ * so the backend's figures are the same in every month and week; `pinToday` pins the month and week they are shown
+ * for.
+ */
+export async function addMoneyAndTime(api: APIRequestContext, plan: SeededPlan): Promise<void> {
+  const eur = (amount: string) => ({ amount, currency: 'EUR' });
+  const monthly = { frequency: 'MONTHLY', effectiveFrom: MONEY_AND_TIME_SINCE } as const;
+  const baseline = await ok(api.get(`${API}/finance/baseline`));
+  await ok(
+    api.put(`${API}/finance/baseline`, {
+      headers: { 'If-Match': `"${baseline.version}"` },
+      data: {
+        incomeSources: [
+          { ...monthly, name: 'Salary', kind: 'EMPLOYMENT', basis: 'NET', money: eur('3800.00') },
+        ],
+        expenses: [
+          { ...monthly, name: 'Flat', category: 'RENT', money: eur('1250.00') },
+          { ...monthly, name: 'Groceries', category: 'GROCERIES', money: eur('420.00') },
+          { ...monthly, name: 'Liability insurance', category: 'INSURANCE', money: eur('12.50') },
+        ],
+        savingPositions: [
+          {
+            name: 'Emergency reserve',
+            category: 'EMERGENCY_RESERVE',
+            kind: 'BALANCE',
+            money: eur('6000.00'),
+            valuationDate: '2026-10-31',
+          },
+          {
+            ...monthly,
+            name: 'World ETF',
+            category: 'ETF',
+            kind: 'CONTRIBUTION',
+            money: eur('300.00'),
+          },
+        ],
+      },
+    }),
+  );
+
+  const availability = await ok(api.get(`${API}/capacity/availability`));
+  await ok(
+    api.put(`${API}/capacity/availability`, {
+      headers: { 'If-Match': `"${availability.version}"` },
+      data: {
+        entries: [{ effectiveFrom: MONEY_AND_TIME_SINCE, mode: 'WEEKLY_TOTAL', totalMinutes: 900 }],
+      },
+    }),
+  );
+  await ok(
+    api.post(`${API}/capacity/commitments`, {
+      headers: { 'Idempotency-Key': randomUUID() },
+      data: {
+        title: 'Football training',
+        recurrence: 'WEEKLY',
+        dayOfWeek: 'WEDNESDAY',
+        minutes: 120,
+        effectiveFrom: MONEY_AND_TIME_SINCE,
+      },
+    }),
+  );
+  const timePlan = await ok(api.get(`${API}/capacity/plans/${plan.goalId}`));
+  await ok(
+    api.put(`${API}/capacity/plans/${plan.goalId}`, {
+      headers: { 'If-Match': `"${timePlan.version}"` },
+      data: {
+        entries: [
+          { minutesPerWeek: 480, periodFrom: MONEY_AND_TIME_SINCE },
+          {
+            nodeId: plan.node('Submit application'),
+            minutesPerWeek: 120,
+            periodFrom: MONEY_AND_TIME_SINCE,
+          },
+        ],
+      },
+    }),
+  );
+}
+
+/** The Monday of the week that contains `date` (`YYYY-MM-DD`). */
+function weekOf(date: string): { weekStart: string; weekEnd: string } {
+  const day = new Date(`${date}T00:00:00Z`);
+  day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7));
+  const weekStart = day.toISOString().slice(0, 10);
+  day.setUTCDate(day.getUTCDate() + 6);
+  return { weekStart, weekEnd: day.toISOString().slice(0, 10) };
+}
+
+/**
+ * Pins the backend's `today` (the dashboard read model), and with it the month of the money snapshot and the week of
+ * the capacity summaries, so screenshots do not change with the calendar; the page clock is pinned separately with
+ * `page.clock`. The figures stay the backend's: they are the same in every month and week for open-ended data such
+ * as `addMoneyAndTime`'s.
  */
 export async function pinToday(page: Page, date: string): Promise<void> {
+  const week = weekOf(date);
   await page.route(`**${API}/dashboard**`, async (route) => {
     const response = await route.fetch();
     const body = await response.json();
-    await route.fulfill({ response, json: { ...body, today: date } });
+    await route.fulfill({
+      response,
+      json: {
+        ...body,
+        today: date,
+        moneySnapshot: body.moneySnapshot && { ...body.moneySnapshot, month: date.slice(0, 7) },
+        timeCapacity: body.timeCapacity && { ...body.timeCapacity, ...week },
+      },
+    });
+  });
+  await page.route(`**${API}/capacity/summary**`, async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), ...week } });
   });
 }

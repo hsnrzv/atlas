@@ -21,7 +21,7 @@ Destination, or a first visit (Welcome).
 | No running animation with `prefers-reduced-motion: reduce`              | 2.3.3                        | `e2e/accessibility.spec.ts`                   | every route                                                              |
 | Touch targets of at least 44 × 44 px                                    | 2.5.8 (Figma asks for 44 px) | `e2e/accessibility.spec.ts`                   | every route, Pixel 7                                                     |
 | Keyboard flows, focus after navigation and state changes                | 2.1.1, 2.4.3, 3.2.x          | page suites                                   | Figma flows A–H, forms, dialogs, the skip link                           |
-| Pixel-level look of the key pages                                       | —                            | `npm run e2e:visual` (CI job `visual`)        | 12 pages, 390 and 1440 px, light and dark                                |
+| Pixel-level look of the key pages                                       | —                            | `npm run e2e:visual` (CI job `visual`)        | 14 pages, 390 and 1440 px, light and dark                                |
 | Native shell (safe areas, status bar, splash, keyboard, back button)    | —                            | unit tests in `src/app/core/native/`          | Capacitor plugins mocked                                                 |
 | Native builds                                                           | —                            | `.github/workflows/mobile-validation.yml`     | Android debug build, lint and unit tests; iOS simulator build (unsigned) |
 
