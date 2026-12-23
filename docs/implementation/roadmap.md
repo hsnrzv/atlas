@@ -1,12 +1,16 @@
 # Implementation roadmap — Figma V3 to production
 
-- Status: approved by the owner on 2026-11-14 with the decisions in §4. Phases 1–6 are complete and approved;
-  phase 7 is implemented and gate 7 awaits the owner's real-device and screen-reader checks. Phase 8 is implemented,
-  F3-5 included (2026-12-12: wire types generated from the backend snapshot, CI fails on drift).
+- Status: approved by the owner on 2026-11-14 with the decisions in §4. **Phases 1–8 are complete and closed
+  (2026-12-23).** Phase 7 is closed with its automated evidence; the owner moved the real-device and screen-reader
+  checks to repo phase 10 (store release), because they need sign-in, App Store Connect and Google Play first and then
+  run on a TestFlight build. Phase 8 is implemented, F3-5 included (2026-12-12: wire types generated from the backend
+  snapshot, CI fails on drift).
   The owner started phase 9 on 2026-11-17; e2e is green on the test stage since 2026-12-11.
   Money and Time (repo phase 6, F6-1 … F6-7) are complete and the cross-repository Gate 6 is met (2026-12-23): the
   pages run on backend Phase 6 (§2, "Money and Time") and the test-stage e2e suite checks them. Only the Figma frames
-  (F6-8, designer) are open, and they do not block the gate.
+  (F6-8, designer) are open, and they do not block the gate. The owner skipped the cross-repository phases 7 (export
+  screens) and 8 (domain extension screens) on 2026-12-23: these features are personal, and it is still open whether
+  they stay or the app stays generic so that users define their own extensions. Next: phase 9.
 - Purpose: turn the approved Figma V3 design into the production Angular app, in small reviewed PRs.
 - Maps the nine implementation phases of the production brief onto the existing backlog in
   [PLAN-FRONTEND.md](../plan/PLAN-FRONTEND.md) (`F…` IDs) and the cross-repository phases in
@@ -55,7 +59,7 @@ Dimensions, `P-C*` companion, `P-N*` native. PLAN-FRONTEND lists them under "Fig
 | T-4 | Withdrawn (R-2): no Figma snapshots, mapping file or diff script; Figma-to-code stays a reviewed development-time activity                                                                                                 | withdrawn                                                                                                                                                                                                                                                                                               |
 | T-5 | Brand assets from Figma pages 01/15: four-circle symbol masters, lockups, app icons (dark/light), favicon/PWA/Capacitor exports; `AtlasLogo` update                                                                        | done 2026-11-14: masters regenerated (Manrope wordmark, Figma proportions); app icon, splash and `theme-color` on tide space `#0B1020`; `AtlasLogo` `tone` input removed. One dark app-icon master is kept; the light Figma variant (`#F5F7FA`) is not exported because stores take a single icon       |
 
-**Gate 2:** verified 2026-11-14 and awaiting owner approval. `/_design` was compared with Figma page 02 Foundations
+**Gate 2:** verified 2026-11-14 and approved by the owner on 2026-11-15. `/_design` was compared with Figma page 02 Foundations
 (`214:1794`) in both themes. `npm run verify` passes: contrast gate, icons, assets, lint, unit tests and build.
 `npm run e2e` passes: axe WCAG 2.2 AA in both themes on desktop and mobile.
 
@@ -77,7 +81,7 @@ Owner review fixes (2026-11-14):
 | F2-1b | Page scaffolding: `PageHeader`, `Breadcrumbs`, `FeedbackState`, `Skeleton`                                                                                                                                                     | done 2026-11-14: `PageHeader` has a `level` input (1 or 2) for embedded use                                                                                                                                                                                                        |
 | F2-1c | Controls: Material button/icon-button overrides, `SearchField`, tabs, filter chips, tooltip, popover                                                                                                                           | done 2026-11-14: `AtlasIconButton` (outlined and ghost), `SearchField` on a reactive `FormControl`, `.atlas-tabs`, CDK-overlay `Popover`. Icons in Material buttons use the `matButtonIcon` slot                                                                                   |
 
-**Gate 3:** verified 2026-11-14 and awaiting owner approval. The shell was compared with Figma page 04 (`214:1721`) at
+**Gate 3:** verified 2026-11-14 and approved by the owner on 2026-11-15. The shell was compared with Figma page 04 (`214:1721`) at
 390, 768 and 1440 px in both themes. `npm run verify` passes. `npm run e2e` (`e2e/app-shell.spec.ts`) checks
 landmarks, `aria-current`, titles, skip link, focus after navigation, axe WCAG 2.2 AA and no horizontal overflow at
 each width in both themes, plus the theme menu, the mobile More flow and the not-found page. `/_design` shows every
@@ -92,7 +96,7 @@ shared UI component.
 | F2-3b | My Atlas page: Overview, Empty, Loading, Error states (Figma page 05), mobile More page wired                                    | done 2026-11-15: `AtlasOverviewStore` (`rxResource`) keeps the last saved plan when a refresh fails; focus stays on the page heading when the state changes. Deviations from Figma are listed in [figma-handoff.md §6](../design/figma-handoff.md#6-sample-data-shown-in-figma)                                                                                                                                                  |
 
 **Gate 4:** My Atlas matches page 05 in all states; the production bundle contains no mock (guard green).
-Verified 2026-11-15 and awaiting owner approval. Compared with Figma: Overview desktop dark and light (`214:2602`,
+Verified 2026-11-15 and approved by the owner on 2026-11-15. Compared with Figma: Overview desktop dark and light (`214:2602`,
 `214:2646`), tablet dark (`230:7469`) and mobile light (`214:2738`); Empty (`230:11876`), Loading (`230:12578`) and
 Error (`230:13412`) at desktop size, dark. `npm run verify` passes, including `bundle:check` against the production build.
 `npm run e2e` (`e2e/my-atlas.spec.ts`) covers every state, Retry, the saved plan after a failed refresh, focus
@@ -152,21 +156,24 @@ Chromium, Pixel 7 Chromium and WebKit, and the Firefox project. Deviations from 
 
 ### Phase 7 — Responsive, accessibility, themes and Capacitor
 
-| ID    | Item                                                                                                                      | Status                                                                                                                                                                                                                                                                                                                 |
-| ----- | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| F2-10 | Cross-browser e2e (Firefox, WebKit), responsive smoke at 390/768/1440                                                     | done 2026-11-17: four Playwright projects (desktop Chromium, Pixel 7 Chromium, Firefox, WebKit); every page suite runs axe and the overflow check at 390/768/1440                                                                                                                                                      |
-| A-1   | Accessibility pass: screen-reader checks (VoiceOver, TalkBack, NVDA), forced colours, reduced motion, 200 % zoom/reflow   | automated part done 2026-11-17: `e2e/accessibility.spec.ts` (320 px reflow, text spacing, unobscured focus, forced colours, reduced motion, 44 px touch targets) on every route; screen readers and device settings are the owner's manual checks in [accessibility-evidence.md](../release/accessibility-evidence.md) |
-| A-2   | Visual regression of `/_design` and key pages in both themes (proposal)                                                   | done 2026-11-17: `npm run e2e:visual`, 12 pages × 390/1440 × light/dark (48 baselines) in a pinned Playwright container; CI job `visual`. 14 pages (56) since F6-7                                                                                                                                                     |
-| P-N1  | Capacitor iOS/Android projects, status bar, splash, keyboard, back button, safe areas (pulled forward from repo P10, R-8) | done 2026-11-17: `ios/` and `android/` in git, `core/native/` shell, native icons and splash from `npm run assets:export`; `mobile-validation.yml` builds both platforms                                                                                                                                               |
-| P-N2  | Device testing per the page-13 mobile contract; Lighthouse budgets in CI                                                  | CI part done 2026-11-17: Core Web Vitals budgets (LCP < 2.5 s, TBT < 200 ms, CLS < 0.1, mid-range phone profile) with Playwright in the CI job `performance`. Lighthouse is a manual DevTools check because its npm tree is not permissively licensed. Real devices: owner                                             |
+| ID    | Item                                                                                                                      | Status                                                                                                                                                                                                                                                                                                                                                      |
+| ----- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F2-10 | Cross-browser e2e (Firefox, WebKit), responsive smoke at 390/768/1440                                                     | done 2026-11-17: four Playwright projects (desktop Chromium, Pixel 7 Chromium, Firefox, WebKit); every page suite runs axe and the overflow check at 390/768/1440                                                                                                                                                                                           |
+| A-1   | Accessibility pass: screen-reader checks (VoiceOver, TalkBack, NVDA), forced colours, reduced motion, 200 % zoom/reflow   | automated part done 2026-11-17: `e2e/accessibility.spec.ts` (320 px reflow, text spacing, unobscured focus, forced colours, reduced motion, 44 px touch targets) on every route; screen readers and device settings are the owner's manual checks in [accessibility-evidence.md](../release/accessibility-evidence.md), moved to repo phase 10 (2026-12-23) |
+| A-2   | Visual regression of `/_design` and key pages in both themes (proposal)                                                   | done 2026-11-17: `npm run e2e:visual`, 12 pages × 390/1440 × light/dark (48 baselines) in a pinned Playwright container; CI job `visual`. 14 pages (56) since F6-7                                                                                                                                                                                          |
+| P-N1  | Capacitor iOS/Android projects, status bar, splash, keyboard, back button, safe areas (pulled forward from repo P10, R-8) | done 2026-11-17: `ios/` and `android/` in git, `core/native/` shell, native icons and splash from `npm run assets:export`; `mobile-validation.yml` builds both platforms                                                                                                                                                                                    |
+| P-N2  | Device testing per the page-13 mobile contract; Lighthouse budgets in CI                                                  | CI part done 2026-11-17: Core Web Vitals budgets (LCP < 2.5 s, TBT < 200 ms, CLS < 0.1, mid-range phone profile) with Playwright in the CI job `performance`. Lighthouse is a manual DevTools check because its npm tree is not permissively licensed. Real devices: owner, moved to repo phase 10 (2026-12-23)                                             |
 
 **Gate 7:** WCAG 2.2 AA evidence for every page; app runs on one real iOS and one Android device.
 Automated evidence 2026-11-17: `npm run verify` passes; `npm run e2e` passes on all four browser projects;
 `npm run e2e:visual` and `npm run e2e:performance` pass (worst LCP 2.2 s on Journey, TBT ≤ 70 ms, CLS ≤ 0.007).
 The iOS simulator (iPhone 16, iOS 18.2) shows correct launch, splash, safe areas and status bar in both themes; the
 Android debug build, lint and unit tests pass. Feature route files now import their pages statically, so each area
-loads in one lazy chunk. Awaiting the owner's real-device and screen-reader checks in
-[accessibility-evidence.md §2–3](../release/accessibility-evidence.md#2-manual-checks-before-each-store-release).
+loads in one lazy chunk. **Closed 2026-12-23** on this automated evidence: the owner moved the real-device and
+screen-reader checks in
+[accessibility-evidence.md §2–3](../release/accessibility-evidence.md#2-manual-checks-before-each-store-release) to
+repo phase 10 (store release). They need sign-in (phase 9), App Store Connect and Google Play first, and then run on
+a TestFlight build and a Play internal-track build.
 Release follow-ups (monochrome Android icon, Gradle and AppCompat updates, export compliance) are in
 [production-readiness.md §4](../release/production-readiness.md).
 
