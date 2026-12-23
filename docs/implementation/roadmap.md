@@ -4,8 +4,9 @@
   phase 7 is implemented and gate 7 awaits the owner's real-device and screen-reader checks. Phase 8 is implemented,
   F3-5 included (2026-12-12: wire types generated from the backend snapshot, CI fails on drift).
   The owner started phase 9 on 2026-11-17; e2e is green on the test stage since 2026-12-11.
-  Money and Time (repo phase 6, F6-1 … F6-6) are implemented on 2026-12-21 after backend Phase 6 (§2, "Money and
-  Time"); their visual and performance coverage (F6-7) followed on 2026-12-23.
+  Money and Time (repo phase 6, F6-1 … F6-7) are complete and the cross-repository Gate 6 is met (2026-12-23): the
+  pages run on backend Phase 6 (§2, "Money and Time") and the test-stage e2e suite checks them. Only the Figma frames
+  (F6-8, designer) are open, and they do not block the gate.
 - Purpose: turn the approved Figma V3 design into the production Angular app, in small reviewed PRs.
 - Maps the nine implementation phases of the production brief onto the existing backlog in
   [PLAN-FRONTEND.md](../plan/PLAN-FRONTEND.md) (`F…` IDs) and the cross-repository phases in
@@ -207,7 +208,7 @@ five goal statuses with archive → `ARCHIVED`, nullable progress, reopen → `I
 | F4-8  | Release workflow: a GitHub release `X.Y.Z` ships the image test runs to prod through a reviewed PR | done 2026-12-16 (`feat/release-workflow`, same design as backend BE-4.8): `release.yml` checks that test runs the release commit's image (`.github/scripts/resolve-release-image.sh`; documentation-only commits since are allowed), tags that digest `X.Y.Z` in GHCR without rebuilding and sends `repository_dispatch` `promote-prod` to `atlas-infra`, whose `promote.yml` opens or extends the prod promotion PR (atlas-infra ADR-0007 §2, INF-4.4). README "Releasing to prod"                                                                                                                            |
 
 **Gate 9 status (2026-11-17):** not met. F4-3, F4-5, F4-7 and F2-11 are done; F2-12 is done 2026-11-27 (images
-published to GHCR, dev bump PRs, `test` bump PRs since 2026-11-30). F4-6 is done 2026-11-30; the test-stage run (`npm run e2e:test-stage`, backend R-2 decided 2026-12-03) is green since 2026-12-11 with the `atlas-e2e-test` client. F4-4 is done except `/connections` (backend phase 6); F3-5 (typed client) is done 2026-12-12. The `auth` flag stays off until
+published to GHCR, dev bump PRs, `test` bump PRs since 2026-11-30). F4-6 is done 2026-11-30; the test-stage run (`npm run e2e:test-stage`, backend R-2 decided 2026-12-03) is green since 2026-12-11 with the `atlas-e2e-test` client. F4-4 is done (2026-12-17, `/connections` on the backend); F3-5 (typed client) is done 2026-12-12. The `auth` flag stays off until
 the backend's BFF login exists (FQ-22).
 
 **Gate 9:** repo phase-4 gate (no demo-only data against the real backend; e2e green on the test stage). Store release stays
@@ -231,6 +232,10 @@ details are in [PLAN-FRONTEND](../plan/PLAN-FRONTEND.md) "Phase 6 — Money and 
 | F6-6 | `/time`: availability, commitments, time plans                                           | done 2026-12-21: week summary with conflicts; durations in whole minutes                                                                                                                                                                                                                                        |
 | F6-7 | Visual and performance coverage of Money and Time                                        | done 2026-12-23: `/money` and `/time` in the visual suite (56 baselines) and the Core Web Vitals budgets; My Atlas shows its Money and Time tiles in the baselines. The budget found a layout shift on `/time` (CLS 0.15 on mobile when its reads arrived apart); the week and the settings now appear together |
 | F6-8 | Figma frames for Money and Time                                                          | open, designer: does not block gate 6; the visual baselines are updated if the frames change the design                                                                                                                                                                                                         |
+
+**Gate 6 status (2026-12-23):** met. Money, Time, the My Atlas tiles, the onboarding financial step and the
+Connections possible impacts run on backend Phase 6 (`atlas-microservices` PR #29). `npm run e2e:test-stage` with the
+Money and Time checks (#49) is green on test, and the visual and Core Web Vitals suites cover both pages (#50).
 
 ## 3. Mapping summary
 
