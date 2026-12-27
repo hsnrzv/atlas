@@ -56,6 +56,8 @@ the closest Tabler outline, chosen by a side-by-side visual comparison.
 | settings, help, bell, user            | present                                      | present                                                               | unchanged                                                            |
 | status chips (Foundations `214:1794`) | `status-*`                                   | circle-check, progress, hourglass, alert-triangle, ban, circle-dashed | `check`, `loader-2`, `calendar-week`, `alert-circle`, `lock`, `flag` |
 
+Sign out (F9-5) has no Figma glyph either; `sign-out` uses the Tabler outline `logout`.
+
 Money and Time (backend Phase 6, ADR-0006 amendment 2026-12-21) have no Figma glyph; they use the Tabler outlines
 `coins` (`money`) and `clock` (`time`) until the designer adds them.
 

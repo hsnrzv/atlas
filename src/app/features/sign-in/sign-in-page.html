@@ -1,0 +1,18 @@
+<header class="brand">
+  <atlas-logo variant="horizontal" [size]="40" />
+</header>
+
+<main class="content" id="main">
+  <h1 class="title">Your life, mapped with purpose.</h1>
+  <p class="description">
+    Set Destinations, mark the Waypoints on the way and take the next Step. Create an account to
+    start your Atlas, or sign in to continue.
+  </p>
+  @if (error(); as message) {
+    <atlas-plan-alert [message]="message" (dismissed)="error.set(null)" />
+  }
+  <div class="actions">
+    <a mat-flat-button [href]="signUpUrl()">Create account</a>
+    <a mat-stroked-button [href]="signInUrl()">Sign in</a>
+  </div>
+</main>

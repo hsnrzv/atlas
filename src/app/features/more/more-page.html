@@ -18,6 +18,14 @@
           </a>
         </li>
       }
+      @if ($last && signOut.available) {
+        <li>
+          <button type="button" class="row" [disabled]="signOut.busy()" (click)="signOut.signOut()">
+            <atlas-icon class="row-icon" name="sign-out" size="md" />
+            <span class="row-label">Sign out</span>
+          </button>
+        </li>
+      }
     </ul>
   </section>
 }

@@ -8,6 +8,7 @@ import { AtlasIconButton } from '../../../shared/ui/icon-button/icon-button';
 import { AtlasTheme, AtlasThemePreference } from '../../theme/atlas-theme';
 import { AtlasTitleStrategy } from '../atlas-title-strategy';
 import { ACCOUNT_NAV, MY_ATLAS } from '../navigation';
+import { AtlasSignOut } from '../sign-out';
 
 const THEME_OPTIONS: readonly { readonly value: AtlasThemePreference; readonly label: string }[] = [
   { value: 'system', label: 'Match device' },
@@ -17,7 +18,8 @@ const THEME_OPTIONS: readonly { readonly value: AtlasThemePreference; readonly l
 
 /**
  * Application top bar (Figma Atlas/V3/TopBar 152:5155). Shows the page name (the page itself owns the `h1`)
- * and the account menu, which also holds the appearance choice (PLAN-FRONTEND D1). Search, quick add and
+ * and the account menu, which also holds the appearance choice (PLAN-FRONTEND D1) and, with accounts, "Sign out"
+ * (F9-5). Search, quick add and
  * notifications are not rendered until they have behaviour (roadmap R-14).
  */
 @Component({
@@ -40,6 +42,7 @@ export class AtlasTopbar {
   readonly showBrand = input(false);
 
   protected readonly theme = inject(AtlasTheme);
+  protected readonly signOut = inject(AtlasSignOut);
   protected readonly title = inject(AtlasTitleStrategy).pageTitle;
   protected readonly home = MY_ATLAS;
   protected readonly accountLinks = ACCOUNT_NAV;

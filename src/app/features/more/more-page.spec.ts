@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { ATLAS_ENVIRONMENT } from '../../core/config/atlas-environment';
+import { AtlasSession } from '../../core/data-access/auth/atlas-session';
 import { MorePage } from './more-page';
 
 describe('MorePage', () => {
@@ -24,5 +26,33 @@ describe('MorePage', () => {
       '/money',
       '/time',
     ]);
+  });
+
+  it('ends Your space with Sign out when the build has accounts (F9-5)', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        {
+          provide: ATLAS_ENVIRONMENT,
+          useValue: { devTools: false, companionArt: false, auth: true },
+        },
+      ],
+    });
+    const signOut = vi.spyOn(TestBed.inject(AtlasSession), 'signOut').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(MorePage);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+
+    const button = root.querySelector<HTMLButtonElement>('section:last-of-type button.row');
+    expect(button?.textContent?.trim()).toBe('Sign out');
+    button?.click();
+    expect(signOut).toHaveBeenCalledOnce();
+  });
+
+  it('has no Sign out without accounts', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(MorePage);
+    await fixture.whenStable();
+    expect((fixture.nativeElement as HTMLElement).querySelector('button.row')).toBeNull();
   });
 });

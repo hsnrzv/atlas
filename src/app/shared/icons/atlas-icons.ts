@@ -29,6 +29,7 @@ import {
   IconListCheck,
   IconLoader2,
   IconLock,
+  IconLogout,
   IconMapPin,
   IconMenu2,
   IconNotebook,
@@ -91,6 +92,8 @@ export const ATLAS_ICONS = {
   settings: IconSettings,
   profile: IconUser,
   help: IconHelp,
+  // Not in Figma V3: "Sign out" in the account menu, on More and on Profile (F9-5).
+  'sign-out': IconLogout,
   notifications: IconBell,
   next: IconArrowRight,
   check: IconCheck,

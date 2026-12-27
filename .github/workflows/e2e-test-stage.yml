@@ -1,0 +1,57 @@
+name: e2e-test-stage
+
+# F9-10: the test-stage suite (playwright.test-stage.config.ts) against https://test.myatlas.dev, signed in through
+# /sign-in and Microsoft Entra as the e2e user (atlas-infra runbook azure-environments §2.1 step 5). Runs nightly, by
+# hand, and from release.yml before a release is tagged. The credentials are the `test` environment's secrets
+# ATLAS_E2E_EMAIL and ATLAS_E2E_PASSWORD; a reusable workflow reads environment secrets itself, so callers pass none.
+# One run at a time: the e2e user's data is shared, and Entra locks the account after repeated failed sign-ins. The
+# suite writes neither traces nor an HTML report here (both would record the typed password); failures upload their
+# screenshots.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: Test stage as the e2e user
+    # Pinned: Playwright's `install --with-deps` has no package list for Ubuntu 26.04 (the new ubuntu-latest) yet.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: test
+    concurrency:
+      group: e2e-test-stage
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Sign in, run the specs, sign out
+        env:
+          ATLAS_E2E_EMAIL: ${{ secrets.ATLAS_E2E_EMAIL }}
+          ATLAS_E2E_PASSWORD: ${{ secrets.ATLAS_E2E_PASSWORD }}
+        run: npm run e2e:test-stage
+
+      - if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-test-stage-screenshots
+          path: test-results/**/*.png
+          if-no-files-found: ignore
+          retention-days: 7

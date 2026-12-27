@@ -53,3 +53,6 @@ Thumbs.db
 # Backend checked out by .github/actions/local-backend in CI
 /.atlas-backend
 /.npmrc
+
+# Playwright session of the test-stage e2e user (e2e/test-stage/sign-in.setup.ts)
+/playwright/.auth

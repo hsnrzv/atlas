@@ -13,11 +13,13 @@ import {
   MY_ATLAS,
   PROFILE,
   SETTINGS,
+  SIGN_IN,
   STEPS,
   TIME,
   WAYPOINTS,
   WELCOME,
 } from './core/layout/navigation';
+import { signedInGuard } from './core/data-access/auth/signed-in.guard';
 import { startGuard } from './core/onboarding/onboarding.store';
 import { devRoutes } from './dev-routes';
 
@@ -35,13 +37,20 @@ function placeholder(link: AtlasNavLink, description: string): Route {
 export const routes: Routes = [
   ...devRoutes,
   {
+    path: SIGN_IN.path.slice(1),
+    title: SIGN_IN.label,
+    loadComponent: () => import('./features/sign-in/sign-in-page').then((m) => m.SignInPage),
+  },
+  {
     path: WELCOME.path.slice(1),
+    canActivate: [signedInGuard],
     loadChildren: () =>
       import('./features/onboarding/onboarding.routes').then((m) => m.ONBOARDING_ROUTES),
   },
   {
     path: '',
     component: AtlasAppShell,
+    canActivate: [signedInGuard],
     children: [
       { path: '', pathMatch: 'full', canActivate: [startGuard], children: [] },
       {
@@ -104,7 +113,11 @@ export const routes: Routes = [
         loadChildren: () =>
           import('./features/settings/settings.routes').then((m) => m.SETTINGS_ROUTES),
       },
-      placeholder(PROFILE, 'Your account details.'),
+      {
+        path: PROFILE.path.slice(1),
+        title: PROFILE.label,
+        loadComponent: () => import('./features/profile/profile-page').then((m) => m.ProfilePage),
+      },
       placeholder(HELP, 'Answers and guidance for using your Atlas.'),
       {
         path: MORE.path.slice(1),

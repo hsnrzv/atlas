@@ -2,6 +2,8 @@ import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { TestBed } from '@angular/core/testing';
 import { MatMenuHarness } from '@angular/material/menu/testing';
 import { provideRouter } from '@angular/router';
+import { ATLAS_ENVIRONMENT } from '../../config/atlas-environment';
+import { AtlasSession } from '../../data-access/auth/atlas-session';
 import { AtlasTheme } from '../../theme/atlas-theme';
 import { AtlasTopbar } from './topbar';
 
@@ -29,6 +31,29 @@ describe('AtlasTopbar', () => {
 
     await items[5].click();
     expect(TestBed.inject(AtlasTheme).preference()).toBe('dark');
+  });
+
+  it('ends the session from the menu when the build has accounts (F9-5)', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: ATLAS_ENVIRONMENT,
+          useValue: { devTools: false, companionArt: false, auth: true },
+        },
+      ],
+    });
+    const signOut = vi.spyOn(TestBed.inject(AtlasSession), 'signOut').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(AtlasTopbar);
+    const loader = TestbedHarnessEnvironment.documentRootLoader(fixture);
+    await fixture.whenStable();
+
+    const menu = await loader.getHarness(MatMenuHarness);
+    await menu.open();
+    const items = await menu.getItems();
+    expect(await items[items.length - 1].getText()).toBe('Sign out');
+
+    await items[items.length - 1].click();
+    expect(signOut).toHaveBeenCalledOnce();
   });
 
   it('shows the symbol only when asked', async () => {

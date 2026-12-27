@@ -1,3 +1,4 @@
+export * from './account';
 export * from './awards';
 export * from './capacity';
 export * from './connection';
