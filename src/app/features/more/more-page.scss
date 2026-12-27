@@ -56,6 +56,19 @@
   }
 }
 
+button.row {
+  width: 100%;
+  text-align: start;
+  cursor: pointer;
+  border: 0;
+
+  &:disabled {
+    color: var(--color-action-on-disabled);
+    cursor: default;
+    background: var(--color-action-disabled);
+  }
+}
+
 .row-icon,
 .row-chevron {
   flex: none;

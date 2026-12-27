@@ -357,6 +357,8 @@ content are built against Figma V3.
 - **Phase 9:** identity hardening with the chosen OIDC provider; **F9-3** third-party license page (serve
   `3rdpartylicenses.txt` and the OFL texts); PWA service worker decision (D6); production CSP review. Public accounts
   (owner, 2026-12-23; backend contract in `atlas-microservices` `docs/implementation/phase-9/bff-session.md`):
+  - Done 2026-12-27: F9-4, F9-5, F9-6 and F9-10 (roadmap). F9-6 turns `auth` on in the production build only; the
+    development server keeps it off, because its backend signs every request in as the local identity.
   - **F9-4** Public `/sign-in` page (no shell, no API call besides `/me`): logo, one line on what Atlas is,
     **Create account** → `/api/auth/signup?returnTo=` and **Sign in** → `/api/auth/login?returnTo=` (full-page
     navigations; `returnTo` is a same-origin path only). The privacy, terms and imprint links come with F9-7. `?authError=access_denied`
@@ -391,10 +393,12 @@ content are built against Figma V3.
       from the GitHub environment `test`.
     - A Playwright setup project signs in once through the real flow (`/sign-in` → "Sign in" → Entra's hosted page →
       back) and saves the session for every spec. It finds fields by their accessible names and never retries, so
-      smart lockout is not triggered.
+      smart lockout is not triggered. Traces and the HTML report would record the typed password, so CI writes
+      neither and uploads only failure screenshots.
     - Specs:
       - the `/sign-in` page;
-      - sign-out, which signs in on its own because sign-out ends that session;
+      - sign-out, as the setup's teardown project after every other spec, because it ends the shared session (one
+        sign-in per run);
       - "Create account" opens the hosted sign-up form, without submitting it;
       - every existing test-stage spec.
     - Completing a sign-up needs the emailed one-time code, so it stays a manual check (backend Gate 9.1).

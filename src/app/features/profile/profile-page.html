@@ -1,0 +1,25 @@
+<atlas-page-header [title]="title" description="Your account details." />
+
+<section class="section" aria-labelledby="profile-account">
+  <h2 class="section-title" id="profile-account">Account</h2>
+  @if (signOut.available) {
+    @if (session.user(); as user) {
+      <p class="name">{{ user.displayName ?? 'Your account has no name yet.' }}</p>
+    } @else {
+      <p class="hint">Your account details could not be loaded.</p>
+    }
+    <p class="hint">You sign in with Microsoft. Atlas never sees or stores your password.</p>
+    <button
+      mat-stroked-button
+      type="button"
+      class="action"
+      [disabled]="signOut.busy()"
+      (click)="signOut.signOut()"
+    >
+      <atlas-icon matButtonIcon name="sign-out" size="md" />
+      Sign out
+    </button>
+  } @else {
+    <p class="hint">This build has no accounts; everything belongs to the local workspace.</p>
+  }
+</section>

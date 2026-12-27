@@ -1,12 +1,14 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test, type APIRequestContext, type Locator } from '@playwright/test';
+import type { APIRequestContext, Locator } from '@playwright/test';
+import { SIGNED_IN } from './auth-state';
+import { expect, test } from './stage';
 
 /**
- * The deployed test stage end to end (playwright.test-stage.config.ts): token validation by the backend, the API
- * through the Ingress, and the published frontend rendering data it loaded from that API. The token's owner is
- * shared by every run, so each test creates its own Destination and deletes it again; titles carry {@link PREFIX}
- * so leftovers of an aborted run are removed before the next one. Money and Time (Gate 6) change the owner's
- * baseline and availability, which exist once per owner: the baseline items carry {@link PREFIX} as well and use
+ * The deployed test stage end to end (playwright.test-stage.config.ts): the e2e user's browser session (F9-10), the
+ * API through the Ingress, and the published frontend rendering data it loaded from that API. The e2e user is shared
+ * by every run, so each test creates its own Destination and deletes it again; titles carry {@link PREFIX} so
+ * leftovers of an aborted run are removed before the next one. Money and Time (Gate 6) change the owner's baseline
+ * and availability, which exist once per owner: the baseline items carry {@link PREFIX} as well and use
  * {@link CURRENCY}, which nothing else of the owner uses, and the availability is restored after the test.
  */
 const API = '/api/v1';
@@ -129,36 +131,48 @@ async function removeOwnBaselineItems(request: APIRequestContext): Promise<void>
   }
 }
 
-test.beforeAll(async ({ request }) => {
+test.beforeAll(async ({ api }) => {
   const leftovers = await json<{ content: Goal[] }>(
-    request.get(`${API}/goals`, { params: { q: PREFIX, size: 100 } }),
+    api.get(`${API}/goals`, { params: { q: PREFIX, size: 100 } }),
   );
   for (const goal of leftovers.content.filter(({ title }) => title.startsWith(PREFIX))) {
-    await deleteGoal(request, goal.id);
+    await deleteGoal(api, goal.id);
   }
-  await removeOwnBaselineItems(request);
+  await removeOwnBaselineItems(api);
   // A first visit opens the onboarding wizard; the shared e2e owner skips it once.
-  await json(request.post(`${API}/onboarding/complete`));
+  await json(api.post(`${API}/onboarding/complete`));
 });
 
-test('the backend accepts the e2e token through the Ingress', async ({ request }) => {
-  const profile = await request.get(`${API}/profile`);
+test('the e2e user’s session reaches the backend through the Ingress', async ({ api }) => {
+  const me = await json<{ displayName: string | null }>(api.get(`${API}/me`));
+  expect(typeof me.displayName).toBe('string');
+  const profile = await api.get(`${API}/profile`);
   expect(profile.status()).toBe(200);
   expect(profile.headers()['content-type']).toContain('application/json');
 });
 
-test('a request without a token is rejected', async ({ baseURL }) => {
-  // Node's fetch, not playwright.request.newContext(): contexts created in a test inherit the config's
-  // extraHTTPHeaders and would send the token.
+test('a request without a session is rejected', async ({ baseURL }) => {
+  // Node's fetch sends no cookies.
   const response = await fetch(new URL(`${API}/profile`, baseURL));
   expect(response.status).toBe(401);
   expect(response.headers.get('content-type')).toContain('application/problem+json');
 });
 
-test('a Destination created through the API opens in the app', async ({ page, request }) => {
+test('a write without the XSRF token is rejected', async ({ playwright, baseURL }) => {
+  const bare = await playwright.request.newContext({ baseURL, storageState: SIGNED_IN });
+  try {
+    const response = await bare.post(`${API}/onboarding/complete`);
+    expect(response.status()).toBe(403);
+    expect(((await response.json()) as { code?: string }).code).toBe('CSRF_REJECTED');
+  } finally {
+    await bare.dispose();
+  }
+});
+
+test('a Destination created through the API opens in the app', async ({ page, api }) => {
   const title = `${PREFIX} ${randomUUID()}`;
   const goal = await json<Goal>(
-    request.post(`${API}/goals`, {
+    api.post(`${API}/goals`, {
       data: { title, primaryAreaKey: 'CAREER' },
       headers: { 'Idempotency-Key': randomUUID() },
     }),
@@ -167,26 +181,23 @@ test('a Destination created through the API opens in the app', async ({ page, re
     await page.goto(`/destinations/${goal.id}`);
     await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveText(title);
   } finally {
-    await deleteGoal(request, goal.id);
+    await deleteGoal(api, goal.id);
   }
-  const answer = await request.get(`${API}/goals/${goal.id}`);
+  const answer = await api.get(`${API}/goals/${goal.id}`);
   expect(answer.status()).toBe(404);
 });
 
-test('Connections shows a Destination’s Life Dimension from the backend', async ({
-  page,
-  request,
-}) => {
+test('Connections shows a Destination’s Life Dimension from the backend', async ({ page, api }) => {
   const title = `${PREFIX} ${randomUUID()}`;
   const goal = await json<Goal>(
-    request.post(`${API}/goals`, {
+    api.post(`${API}/goals`, {
       data: { title, primaryAreaKey: 'CAREER' },
       headers: { 'Idempotency-Key': randomUUID() },
     }),
   );
   try {
     const connections = await json<{ goalId: string; areaKey: string; kind: string }[]>(
-      request.get(`${API}/connections`),
+      api.get(`${API}/connections`),
     );
     expect(connections).toContainEqual(
       expect.objectContaining({ goalId: goal.id, areaKey: 'CAREER', kind: 'ASSOCIATION' }),
@@ -198,20 +209,20 @@ test('Connections shows a Destination’s Life Dimension from the backend', asyn
     await main.getByRole('button', { name: 'List' }).click();
     await expect(main.getByRole('heading', { level: 2, name: `${title} → Career` })).toBeVisible();
   } finally {
-    await deleteGoal(request, goal.id);
+    await deleteGoal(api, goal.id);
   }
 });
 
 test('Money shows the baseline and a Destination impact from the backend', async ({
   page,
-  request,
+  api,
 }) => {
   // My Atlas shows its overview, and with it the Money and Time tiles, only with an active Destination.
-  const goal = await createGoal(request, 'ACTIVE');
+  const goal = await createGoal(api, 'ACTIVE');
   try {
-    const baseline = await json<Baseline>(request.get(`${API}/finance/baseline`));
+    const baseline = await json<Baseline>(api.get(`${API}/finance/baseline`));
     const common = { frequency: 'MONTHLY', effectiveFrom: MONEY_SINCE } as const;
-    await putBaseline(request, baseline.version, {
+    await putBaseline(api, baseline.version, {
       ...baseline,
       incomeSources: [
         ...baseline.incomeSources,
@@ -229,7 +240,7 @@ test('Money shows the baseline and a Destination impact from the backend', async
       ],
     });
     const impact = await json<{ id: string }>(
-      request.post(`${API}/finance/goal-impacts`, {
+      api.post(`${API}/finance/goal-impacts`, {
         headers: { 'Idempotency-Key': randomUUID() },
         data: {
           goalId: goal.id,
@@ -248,14 +259,14 @@ test('Money shows the baseline and a Destination impact from the backend', async
     // The backend's figures: a planned impact stays out of the net, and the actual baseline is unchanged by it.
     const dashboard = await json<{
       moneySnapshot: { currencies: MoneySnapshotCurrency[] } | null;
-    }>(request.get(`${API}/dashboard`));
+    }>(api.get(`${API}/dashboard`));
     const month = dashboard.moneySnapshot?.currencies.find(({ currency }) => currency === CURRENCY);
     expect(month, `${CURRENCY} in the money snapshot`).toBeDefined();
     expect(Number(month?.income.amount)).toBe(4000);
     expect(Number(month?.expenses.amount)).toBe(1500);
     expect(Number(month?.net.amount)).toBe(2500);
     expect(Number(month?.planned.goalCosts.amount)).toBe(250);
-    const connections = await json<unknown[]>(request.get(`${API}/connections`));
+    const connections = await json<unknown[]>(api.get(`${API}/connections`));
     expect(connections).toContainEqual(
       expect.objectContaining({
         goalId: goal.id,
@@ -301,35 +312,35 @@ test('Money shows the baseline and a Destination impact from the backend', async
     await expect(panel).toContainText('Course fees');
     await expect(panel).toContainText(shown('250'));
   } finally {
-    await removeOwnBaselineItems(request);
-    await deleteGoal(request, goal.id);
+    await removeOwnBaselineItems(api);
+    await deleteGoal(api, goal.id);
   }
 });
 
 test('Time shows availability, a time plan and its conflict from the backend', async ({
   page,
-  request,
+  api,
 }) => {
   // Only active Destinations count towards the week's planned time (and show the My Atlas tiles).
-  const goal = await createGoal(request, 'ACTIVE');
-  const original = await json<Availability>(request.get(`${API}/capacity/availability`));
+  const goal = await createGoal(api, 'ACTIVE');
+  const original = await json<Availability>(api.get(`${API}/capacity/availability`));
   try {
     await json(
-      request.put(`${API}/capacity/availability`, {
+      api.put(`${API}/capacity/availability`, {
         data: { entries: [{ effectiveFrom: TIME_SINCE, mode: 'WEEKLY_TOTAL', totalMinutes: 600 }] },
         headers: { 'If-Match': `"${original.version}"` },
       }),
     );
-    const plan = await json<{ version: number }>(request.get(`${API}/capacity/plans/${goal.id}`));
+    const plan = await json<{ version: number }>(api.get(`${API}/capacity/plans/${goal.id}`));
     await json(
-      request.put(`${API}/capacity/plans/${goal.id}`, {
+      api.put(`${API}/capacity/plans/${goal.id}`, {
         data: { entries: [{ minutesPerWeek: 720, periodFrom: TIME_SINCE }] },
         headers: { 'If-Match': `"${plan.version}"` },
       }),
     );
 
     // 12 h planned against 10 h available: the backend explains the conflict and reschedules nothing.
-    const summary = await json<CapacitySummary>(request.get(`${API}/capacity/summary`));
+    const summary = await json<CapacitySummary>(api.get(`${API}/capacity/summary`));
     expect(summary.availableMinutes).toBe(600);
     expect(summary.plans).toContainEqual(
       expect.objectContaining({ goalId: goal.id, nodeId: null, minutesPerWeek: 720 }),
@@ -351,10 +362,10 @@ test('Time shows availability, a time plan and its conflict from the backend', a
     await expect(figure(tile, 'Available')).toHaveText('10 h');
     await expect(tile).toContainText(warning);
   } finally {
-    await deleteGoal(request, goal.id);
-    const current = await json<Availability>(request.get(`${API}/capacity/availability`));
+    await deleteGoal(api, goal.id);
+    const current = await json<Availability>(api.get(`${API}/capacity/availability`));
     await json(
-      request.put(`${API}/capacity/availability`, {
+      api.put(`${API}/capacity/availability`, {
         data: { entries: original.entries },
         headers: { 'If-Match': `"${current.version}"` },
       }),

@@ -13,8 +13,10 @@ export interface AtlasEnvironment {
    */
   readonly companionArt: boolean;
   /**
-   * Signed-in client (F4-5): `/me` bootstrap and the 401 → sign-in redirect. Stays off until the backend's BFF login
-   * (atlas-microservices ADR-0005) is live; with it off, a 401 only shows the "sign in again" message.
+   * Accounts (F4-5, F9-6): the `/me` bootstrap, `/sign-in` for visitors without a session, the sign-in redirect when
+   * a session ends and "Sign out". On in the production build, which every deployed stage runs; off for the
+   * development server, whose backend signs every request in as the local identity (atlas-microservices ADR-0005).
+   * With it off, a 401 only shows the "sign in again" message.
    */
   readonly auth: boolean;
 }

@@ -15,6 +15,7 @@ interface AuditedRoute {
   onboarded?: false;
 }
 const ROUTES: readonly AuditedRoute[] = [
+  { path: '/sign-in' },
   { path: '/welcome', onboarded: false },
   { path: '/welcome/setup', onboarded: false },
   { path: '/atlas' },

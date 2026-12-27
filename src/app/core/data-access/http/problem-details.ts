@@ -34,6 +34,7 @@ const CODE_MESSAGES: Readonly<Record<string, string>> = {
   IDEMPOTENCY_KEY_REUSED: 'This request was already sent with different details. Try again.',
   CURRENCY_MISMATCH: 'Use the same currency as the rest of this plan.',
   RESOURCE_NOT_FOUND: 'This item no longer exists.',
+  CSRF_REJECTED: 'This page is out of date. Reload it, then try again.',
 };
 
 const REASON_MESSAGES: Readonly<Record<AtlasDataErrorReason, string>> = {
@@ -97,6 +98,14 @@ function fieldErrors(problem: ProblemDetails | undefined): Record<string, string
     }
   }
   return result;
+}
+
+/**
+ * `403 CSRF_REJECTED` (atlas-microservices bff-session.md §2.5): the `X-XSRF-TOKEN` header was missing or stale. The
+ * session is still valid, so the client renews the token and sends the request once more.
+ */
+export function isCsrfRejected(response: HttpErrorResponse): boolean {
+  return response.status === 403 && asProblem(response.error)?.code === 'CSRF_REJECTED';
 }
 
 /** Turns a failed API response into the typed error the stores and pages handle. */

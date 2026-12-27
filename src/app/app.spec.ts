@@ -55,6 +55,15 @@ describe('App routes', () => {
     expect(root.querySelector('main h1')?.textContent).toContain('Page not found');
   });
 
+  it('serves the sign-in page outside the shell (F9-4)', async () => {
+    setup(true);
+    const harness = await RouterTestingHarness.create('/sign-in?authError=access_denied');
+    const root = harness.fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('atlas-app-shell')).toBeNull();
+    expect(root.querySelector('atlas-sign-in-page')).not.toBeNull();
+    expect(root.querySelector('[role="alert"]')?.textContent).toContain('Sign-in was cancelled.');
+  });
+
   it('serves /_design outside the shell in development builds', async () => {
     setup(true);
     const harness = await RouterTestingHarness.create('/_design');

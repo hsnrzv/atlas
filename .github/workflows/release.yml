@@ -2,6 +2,7 @@ name: release
 
 # Publishing a GitHub release X.Y.Z (or vX.Y.Z) from main ships the image test runs to prod, through a reviewed PR
 # (atlas-infra ADR-0007 §2, docs/runbooks/promotion.md):
+#   0. e2e       the test-stage suite as the e2e user (e2e-test-stage.yml, F9-10) must pass on test first.
 #   1. resolve   the image test runs (atlas-infra environments/test on main) must be built from the release commit, or
 #                from an ancestor followed only by documentation changes (.github/scripts/resolve-release-image.sh);
 #                otherwise the run fails and tags nothing.
@@ -28,8 +29,14 @@ env:
   INFRA_REPO: hsnrzv/atlas-infra
 
 jobs:
+  e2e:
+    name: Test-stage e2e
+    if: ${{ !github.event.release.prerelease }}
+    uses: ./.github/workflows/e2e-test-stage.yml
+
   release:
     name: Tag the tested image and request the prod promotion
+    needs: e2e
     if: ${{ !github.event.release.prerelease }}
     runs-on: ubuntu-latest
     timeout-minutes: 10

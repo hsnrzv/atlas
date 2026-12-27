@@ -40,4 +40,11 @@
       </button>
     }
   </div>
+  @if (signOut.available) {
+    <mat-divider />
+    <button mat-menu-item [disabled]="signOut.busy()" (click)="signOut.signOut()">
+      <atlas-icon name="sign-out" size="md" />
+      <span>Sign out</span>
+    </button>
+  }
 </mat-menu>
