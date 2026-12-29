@@ -15,8 +15,26 @@ test('the e2e user signs out from the account menu', async ({ page, baseURL }) =
   await page.getByRole('button', { name: 'Account and appearance' }).click();
   await page.getByRole('menuitem', { name: 'Sign out' }).click();
 
-  // Entra's logout returns to `/`, which shows `/sign-in` to a visitor without a session.
-  await expect(page).toHaveURL(`${stage}/sign-in`, { timeout: 30_000 });
+  // Entra's logout returns to `/`, which shows `/sign-in` to a visitor without a session. Without `logout_hint`
+  // (the ID token's optional `login_hint` claim, atlas-infra runbook azure-environments §2.1) Entra first asks
+  // "Pick an account"; the test picks the e2e user and records that the claim is missing.
+  const pickAccount = page.getByRole('heading', { name: 'Pick an account' });
+  const account = page.getByText(process.env['ATLAS_E2E_EMAIL'] ?? '', { exact: true }).first();
+  let picked = false;
+  await expect(async () => {
+    if (await pickAccount.isVisible()) {
+      if (!picked) {
+        picked = true;
+        test.info().annotations.push({
+          type: 'entra-account-picker',
+          description:
+            'Entra asked which account to sign out of: the login_hint claim is not enabled.',
+        });
+      }
+      await account.click();
+    }
+    expect(page.url()).toBe(`${stage}/sign-in`);
+  }, 'back on /sign-in after Entra sign-out').toPass({ timeout: 30_000 });
   await expect(page.getByRole('link', { name: 'Create account' })).toBeVisible();
 
   const me = await page.request.get('/api/v1/me');
